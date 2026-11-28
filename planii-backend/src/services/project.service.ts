@@ -16,7 +16,7 @@ import * as UserModel from '../models/User.model'
 import * as TaskView from '../views/Task.view'
 import { mt } from '../lib/mail-i18n'
 import { sendMail } from './mail.service'
-import { logActivity, notify, notifyProject, bump } from './notification.service'
+import { logActivity, notify, notifyProject, bump, wsSend } from './notification.service'
 import { appointmentsForProject } from './appointment.service'
 
 export function assertProjectOpen(p: DbProject | null) {
@@ -408,6 +408,42 @@ export async function reopenProject(projectId: string, userId: string) {
   await q(`UPDATE projects SET status='active', done_at=NULL WHERE id=$1`, [p.id])
   await logActivity(p.id, userId, 'project_reopened', 'a réouvert le projet')
   await notifyProject(p.id, { type: 'project', projectId: p.id })
+}
+
+export async function leaveProject(projectId: string, userId: string, userName: string) {
+  const p = await ProjectModel.findById(projectId)
+  if (!p) fail(404, 'Projet introuvable')
+  const m = await ProjectModel.findMembership(p.id, userId)
+  if (!m) fail(403, 'Vous n’êtes pas membre de ce projet')
+  if (p.owner_id === userId) fail(403, 'Le propriétaire ne peut pas quitter son projet : supprimez-le à la place')
+  const others = (await ProjectModel.findMembers(p.id)).filter((mb) => mb.user_id !== userId)
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    // Ses tâches redeviennent « à prendre » plutôt que de rester assignées à un ex-membre.
+    await client.query('UPDATE tasks SET assignee_id=NULL WHERE project_id=$1 AND assignee_id=$2', [p.id, userId])
+    await client.query('UPDATE tasks SET transferred_from=NULL WHERE project_id=$1 AND transferred_from=$2', [p.id, userId])
+    await client.query('UPDATE tasks SET transferred_to=NULL WHERE project_id=$1 AND transferred_to=$2', [p.id, userId])
+    await client.query('DELETE FROM member_roles WHERE project_id=$1 AND user_id=$2', [p.id, userId])
+    await client.query('DELETE FROM project_meeting_task_delegates WHERE project_id=$1 AND user_id=$2', [p.id, userId])
+    await client.query('DELETE FROM appointment_participants WHERE user_id=$2 AND appointment_id IN (SELECT id FROM appointments WHERE project_id=$1)', [p.id, userId])
+    await client.query('DELETE FROM memberships WHERE project_id=$1 AND user_id=$2', [p.id, userId])
+    await client.query('COMMIT')
+  } catch (e) {
+    await client.query('ROLLBACK')
+    throw e
+  } finally {
+    client.release()
+  }
+  await logActivity(p.id, userId, 'member_left', 'a quitté le projet')
+  for (const mb of others) {
+    if (mb.role === 'owner' || mb.role === 'lead') {
+      await notify(mb.user_id, 'member_left', 'Un membre a quitté le projet', `${userName} a quitté le projet « ${p.name} ».`)
+    }
+  }
+  // La personne n'est plus membre : `bump` ne la joint plus, sa propre liste de projets doit quand même se rafraîchir.
+  wsSend(userId, { type: 'project', projectId: p.id })
+  bump(p.id)
 }
 
 export async function updateProject(projectId: string, userId: string, body: Record<string, unknown>) {

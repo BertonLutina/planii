@@ -52,6 +52,11 @@ export const remove = [auth, asyncHandler(async (req, res) => {
   res.json({ ok: true, notified })
 })]
 
+export const leave = [auth, asyncHandler(async (req, res) => {
+  await ProjectService.leaveProject(req.params.id, req.user!.id, req.user!.name)
+  res.json({ ok: true })
+})]
+
 export const uploadImage = [
   auth,
   UploadService.imageUpload.single('file'),

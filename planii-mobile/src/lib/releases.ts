@@ -20,6 +20,14 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.12.0', date: '2026-11-28',
+    title: { fr: 'Quitter un projet et filtrer par priorité', en: 'Leave a project and filter by priority' },
+    items: [
+      a('Les membres peuvent quitter un projet : « Quitter le projet » dans le menu ⋯ du projet (propriétaire excepté, qui peut le supprimer). Leurs tâches redeviennent « à prendre » et le propriétaire ou les leaders sont prévenus.', 'Members can leave a project: “Leave project” in the project’s ⋯ menu (except the owner, who can delete it instead). Their tasks go back to “to take” and the owner or leads are notified.'),
+      a('Les tâches se filtrent aussi par priorité (P1 à P6), dans le filtre du projet, en vue Tableau, Grille et Colonnes.', 'Tasks can now also be filtered by priority (P1 to P6), from the project filter, in Table, Grid and Columns views.'),
+    ],
+  },
+  {
     version: '1.11.2', date: '2026-11-19',
     title: { fr: 'Connexion et inscription dans toutes les langues', en: 'Sign in and sign up in every language' },
     items: [

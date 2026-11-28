@@ -51,6 +51,7 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
   const [editing, setEditing] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
   const [confirmDel, setConfirmDel] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const [more, setMore] = useState(false)
 
   const loadTasks = useCallback(async (page: number, replace: boolean) => {
@@ -97,6 +98,13 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
   }
   async function reopenProject() {
     try { await api('POST', '/projects/' + id + '/reopen'); toast(tt('pd.reopenOk')); load() } catch (e: any) { toastErr(e.message) }
+  }
+  async function leaveProject() {
+    try {
+      await api('POST', '/projects/' + id + '/leave')
+      toast(tt('pd.leftOk'))
+      onBack()
+    } catch (e: any) { toastErr(e.message); setConfirmLeave(false) }
   }
   async function deleteProject() {
     try {
@@ -164,16 +172,16 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
             {!closed && <button type="button" className="pv-btn acc" onClick={() => setMeet(true)}><Ic name="video" s={18} />{tt('meet.title')}</button>}
             {manage && !closed && <button type="button" className="pv-btn" onClick={() => setConfirmClose(true)}><Ic name="check" s={18} />{tt('pd.close')}</button>}
             {isOwner && closed && p.canReopen && <button type="button" className="pv-btn acc" onClick={reopenProject}>{tt('pd.reopen')}</button>}
-            {isOwner && (
-              <PvDropdown btnClass="pv-btn ghost sq" align="right" label={tt('pv.projectActions')} button={<Ic name="more" s={18} />}>
-                {(close) => (
-                  <>
-                    {!closed && <button type="button" role="menuitem" className="pv-dd-item" onClick={() => { close(); setEditing(true) }}><Ic name="edit" s={17} />{tt('action.edit')}</button>}
-                    <button type="button" role="menuitem" className="pv-dd-item dg" onClick={() => { close(); setConfirmDel(true) }}><Ic name="trash" s={17} />{tt('action.delete')}</button>
-                  </>
-                )}
-              </PvDropdown>
-            )}
+            <PvDropdown btnClass="pv-btn ghost sq" align="right" label={tt('pv.projectActions')} button={<Ic name="more" s={18} />}>
+              {(close) => (
+                <>
+                  {isOwner && !closed && <button type="button" role="menuitem" className="pv-dd-item" onClick={() => { close(); setEditing(true) }}><Ic name="edit" s={17} />{tt('action.edit')}</button>}
+                  {isOwner
+                    ? <button type="button" role="menuitem" className="pv-dd-item dg" onClick={() => { close(); setConfirmDel(true) }}><Ic name="trash" s={17} />{tt('action.delete')}</button>
+                    : <button type="button" role="menuitem" className="pv-dd-item dg" onClick={() => { close(); setConfirmLeave(true) }}><Ic name="logout" s={17} />{tt('pd.leave')}</button>}
+                </>
+              )}
+            </PvDropdown>
           </div>
         </div>
 
@@ -194,6 +202,15 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
             <div className="sheet-actions">
               <button className="btn primary" onClick={closeProject}>{tt('pd.yesClose')}</button>
               <button className="btn ghost" onClick={() => setConfirmClose(false)}>{tt('action.cancel')}</button>
+            </div>
+          </Modal>
+        )}
+        {confirmLeave && (
+          <Modal title={tt('pd.leaveQ')} onClose={() => setConfirmLeave(false)}>
+            <p className="sub" style={{ marginTop: 0 }}>{tt('pd.leaveX', { n: p.name })}</p>
+            <div className="sheet-actions">
+              <button className="btn danger" onClick={leaveProject}>{tt('pd.yesLeave')}</button>
+              <button className="btn ghost" onClick={() => setConfirmLeave(false)}>{tt('action.cancel')}</button>
             </div>
           </Modal>
         )}
@@ -264,6 +281,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const [dragId, setDragId] = useState<string | null>(null)
   const [filterUser, setFilterUser] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [prioFilter, setPrioFilter] = useState<number | 'all'>('all')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [doneOpen, setDoneOpen] = useState<Record<string, boolean>>({})
   const [shownEmpty, setShownEmpty] = useState<Record<string, boolean>>({})
@@ -347,6 +365,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const q = search.trim().toLowerCase()
   const subsOf = (id: string) => p.tasks.filter((s) => s.parentId === id).slice().sort(cmp)
   const matches = (t: Task) => {
+    if (prioFilter !== 'all' && prio(t.priority) !== prioFilter) return false
     if (onlyLate && !isOverdue(t) && !p.tasks.some((s) => s.parentId === t.id && isOverdue(s))) return false
     if (!q) return true
     return t.title.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q)
@@ -532,6 +551,10 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const mt = taskById(menuId), trT = taskById(transferId), dt = taskById(deleteId)
   const pt = taskById(prioId), stT = taskById(statusId), et = taskById(editId)
   const sortLabel: Record<TaskSort, string> = { priority: tt('td.priority'), due: tt('td.due'), title: tt('projects.sortTitle'), manual: tt('projects.sortManual') }
+  const filterLabel = [
+    statusFilter === 'all' ? '' : trTerm(statuses.find((s) => s.key === statusFilter)?.label || ''),
+    prioFilter === 'all' ? '' : 'P' + prioFilter,
+  ].filter(Boolean).join(' · ') || tt('pv.filter')
   const statusCount = (k: string) => personTasks.filter((t) => statusOf(t) === k).length
   const presetFor = (k?: string) => ({ status: k, assignee: filterUser !== 'all' && filterUser !== 'none' ? filterUser : undefined })
 
@@ -556,7 +579,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
         )}
         <span className="pv-sp" />
         <label className="pv-search"><Ic name="search" s={18} /><input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tt('pv.search')} aria-label={tt('pv.search')} /></label>
-        <PvDropdown btnClass="pv-btn ghost" label={tt('pv.filter')} align="right" button={<><Ic name="filter" s={18} />{statusFilter === 'all' ? tt('pv.filter') : trTerm(statuses.find((s) => s.key === statusFilter)?.label || tt('pv.filter'))}</>}>
+        <PvDropdown btnClass="pv-btn ghost" label={tt('pv.filter')} align="right" button={<><Ic name="filter" s={18} />{filterLabel}</>}>
           {(close) => (
             <>
               <button type="button" role="menuitem" className={'pv-dd-item' + (statusFilter === 'all' ? ' on' : '')} onClick={() => { setStatusFilter('all'); close() }}>{tt('pd.allStatuses')}</button>
@@ -565,6 +588,13 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
                   <button type="button" role="menuitem" className={'pv-dd-item' + (statusFilter === s.key ? ' on' : '')} onClick={() => { setStatusFilter(s.key); close() }}><i style={{ background: s.color }} />{trTerm(s.label)}</button>
                   {manageAll && !closed && !s.fixed && <button type="button" className="pv-ib" onClick={() => removeStatus(s.key)} aria-label={tt('pv.removeStatus', { n: trTerm(s.label) })} title={tt('pv.removeStatus', { n: trTerm(s.label) })}><Ic name="trash" s={16} /></button>}
                 </div>
+              ))}
+              <div className="pv-dd-sep" />
+              <button type="button" role="menuitem" className={'pv-dd-item' + (prioFilter === 'all' ? ' on' : '')} onClick={() => { setPrioFilter('all'); close() }}>{tt('pd.allPrios')}</button>
+              {PRIORITIES.map((n) => (
+                <button key={n} type="button" role="menuitem" className={'pv-dd-item' + (prioFilter === n ? ' on' : '')} onClick={() => { setPrioFilter(n); close() }}>
+                  <span className={'pflag ' + prioMeta(n).flagCls} style={{ width: 30, textAlign: 'center' }}>{prioMeta(n).tag}</span>{prioMeta(n).label}
+                </button>
               ))}
               {manageAll && !closed && (
                 <>
@@ -615,6 +645,13 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
         <button type="button" className={statusFilter === 'all' ? 'on' : ''} onClick={() => setStatusFilter('all')}>{tt('pv.all')} {personTasks.length}</button>
         {statuses.map((s) => (
           <button key={s.key} type="button" style={{ '--s': s.color } as CSSProperties} className={statusFilter === s.key ? 'on' : ''} onClick={() => setStatusFilter(s.key)}><i />{trTerm(s.label)} {statusCount(s.key)}</button>
+        ))}
+      </div>
+
+      <div className="pv-fchips" role="group" aria-label={tt('pd.prioFilter')}>
+        <button type="button" className={prioFilter === 'all' ? 'on' : ''} onClick={() => setPrioFilter('all')}>{tt('pd.allPrios')}</button>
+        {PRIORITIES.map((n) => (
+          <button key={n} type="button" className={prioFilter === n ? 'on' : ''} onClick={() => setPrioFilter(n)}>P{n}</button>
         ))}
       </div>
 

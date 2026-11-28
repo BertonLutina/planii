@@ -78,6 +78,7 @@ function ProjectDetail() {
   const [statusOpen, setStatusOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
   const [delOpen, setDelOpen] = useState(false)
+  const [leaveOpen, setLeaveOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [labels, setLabels] = useState<ProjectLabel[]>(DEFAULT_PROJECT_LABELS)
@@ -139,6 +140,22 @@ function ProjectDetail() {
     }
   }, [p, router])
 
+  const leaveProject = useCallback(async () => {
+    if (!p) return
+    setBusy(true)
+    try {
+      await api('POST', '/projects/' + p.id + '/leave')
+      setBusy(false)
+      setLeaveOpen(false)
+      toastAfterSheet(t('pd.leftOk'))
+      router.back()
+    } catch (e) {
+      setBusy(false)
+      setLeaveOpen(false)
+      toastErrAfterSheet(errMsg(e))
+    }
+  }, [p, router])
+
   const menuItems: ActionItem[] = useMemo(() => {
     if (!p) return []
     const out: ActionItem[] = []
@@ -147,6 +164,7 @@ function ProjectDetail() {
     out.push({ label: t('ad.refresh'), icon: 'refresh', onPress: pd.reload })
     if (manage && !closed) out.push({ label: t('pd.close'), icon: 'check', onPress: () => afterSheet(() => setCloseOpen(true)) })
     if (owner && closed && p.canReopen) out.push({ label: t('pd.reopen'), icon: 'unlock', onPress: reopenProject })
+    if (!owner) out.push({ label: t('pd.leave'), icon: 'logout', tone: 'danger', onPress: () => afterSheet(() => setLeaveOpen(true)) })
     if (owner) out.push({ label: t('action.delete'), icon: 'trash', tone: 'danger', onPress: () => afterSheet(() => setDelOpen(true)) })
     return out
   }, [p, owner, manage, closed, pd.reload, reopenProject])
@@ -289,6 +307,17 @@ function ProjectDetail() {
         tone="accent"
         loading={busy}
         onConfirm={closeProject}
+      />
+
+      <Confirm
+        open={leaveOpen}
+        onClose={() => setLeaveOpen(false)}
+        title={t('pd.leaveQ')}
+        message={t('pd.leaveX', { n: p.name })}
+        confirmLabel={t('pd.yesLeave')}
+        tone="danger"
+        loading={busy}
+        onConfirm={leaveProject}
       />
 
       <Confirm

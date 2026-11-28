@@ -10,6 +10,7 @@ export function projectsRoutes() {
   r.put('/projects/order', validate(idsSchema), ...ProjectController.reorder)
   r.get('/projects/:id/tasks', ...ProjectController.listTasks)
   r.get('/projects/:id', ...ProjectController.get)
+  r.post('/projects/:id/leave', ...ProjectController.leave)
   r.post('/projects/:id/close', ...ProjectController.close)
   r.post('/projects/:id/reopen', ...ProjectController.reopen)
   r.patch('/projects/:id', validate(projectUpdateSchema), ...ProjectController.update)

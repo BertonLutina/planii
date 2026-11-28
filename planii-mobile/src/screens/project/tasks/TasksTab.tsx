@@ -65,6 +65,7 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
   const [dir, setDir] = useState<Dir>('asc')
   const [filterUser, setFilterUser] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [prioFilter, setPrioFilter] = useState<number | 'all'>('all')
   const [search, setSearch] = useState('')
   const [onlyLate, setOnlyLate] = useState(false)
   /** Le groupe « Terminé » démarre replié, comme sur le web. */
@@ -112,11 +113,12 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
 
   const q = search.trim().toLowerCase()
   const matches = useCallback((x: Task) => {
+    if (prioFilter !== 'all' && prio(x.priority) !== prioFilter) return false
     if (onlyLate && !isOverdue(x) && !p.tasks.some((y) => y.parentId === x.id && isOverdue(y))) return false
     if (!q) return true
     return x.title.toLowerCase().includes(q) || (x.description || '').toLowerCase().includes(q)
       || p.tasks.some((y) => y.parentId === x.id && y.title.toLowerCase().includes(q))
-  }, [onlyLate, q, p.tasks])
+  }, [onlyLate, prioFilter, q, p.tasks])
   /** Ordre manuel : calculé sur toutes les tâches racines, sans les filtres. */
   const allRoots = useMemo(() => p.tasks.filter((x) => !x.parentId).slice().sort(cmp), [p.tasks, cmp])
   const roots = useMemo(() => allRoots.filter(matches), [allRoots, matches])
@@ -321,9 +323,10 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
 
   const overdueCount = useMemo(() => p.tasks.filter((x) => isOverdue(x)).length, [p.tasks])
 
-  const filterLabel = statusFilter === 'all'
-    ? t('pv.filter')
-    : trTerm(statuses.find((st) => st.key === statusFilter)?.label ?? t('pv.filter'))
+  const filterLabel = [
+    statusFilter === 'all' ? '' : trTerm(statuses.find((st) => st.key === statusFilter)?.label ?? ''),
+    prioFilter === 'all' ? '' : 'P' + prioFilter,
+  ].filter(Boolean).join(' · ') || t('pv.filter')
 
   const filterItems: ActionItem[] = useMemo(() => [
     { label: `${t('pd.allStatuses')}${statusFilter === 'all' ? ' ✓' : ''}`, icon: 'board', onPress: () => setStatusFilter('all') },
@@ -332,7 +335,13 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
       icon: 'circle',
       onPress: () => setStatusFilter(st.key),
     })),
-  ], [statuses, statusFilter])
+    { label: `${t('pd.allPrios')}${prioFilter === 'all' ? ' ✓' : ''}`, icon: 'flag', onPress: () => setPrioFilter('all') },
+    ...PRIORITIES.map((n) => ({
+      label: `${prioMeta(n).tag} · ${prioMeta(n).label}${prioFilter === n ? ' ✓' : ''}`,
+      icon: 'flag',
+      onPress: () => setPrioFilter(n),
+    })),
+  ], [statuses, statusFilter, prioFilter])
 
   const header = (
     <View>
@@ -396,6 +405,13 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
             lead={<View style={[s.sdot, { backgroundColor: st.color }]} />}
             compact
           />
+        ))}
+      </ScrollView>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pills2} accessibilityLabel={t('pd.prioFilter')}>
+        <Pill on={prioFilter === 'all'} onPress={() => setPrioFilter('all')} label={t('pd.allPrios')} compact />
+        {PRIORITIES.map((n) => (
+          <Pill key={n} on={prioFilter === n} onPress={() => setPrioFilter(n)} label={`P${n}`} compact />
         ))}
       </ScrollView>
     </View>
