@@ -40,6 +40,9 @@ function useNarrow(): boolean {
   return narrow
 }
 
+/** Taille du nombre dans l'anneau : plus il a de chiffres, plus il rétrécit, pour rester dans le cercle. */
+const ringFont = (n: number) => { const d = String(n).length; return d <= 2 ? 20 : d === 3 ? 16 : d === 4 ? 13 : 11 }
+
 export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack: () => void }) {
   const [p, setP] = useState<Project | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -160,7 +163,9 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
           <div className="pv-kpi">
             <div className="pv-ring">
               <svg viewBox="0 0 56 56" aria-hidden="true"><circle className="t" cx="28" cy="28" r="22" /><circle className="v" cx="28" cy="28" r="22" style={{ strokeDashoffset: ringOffset }} /></svg>
-              <b className="pv-tnum">{closed ? '✓' : `${h.done}/${h.total}`}</b>
+              {closed
+                ? <b className="pv-tnum">✓</b>
+                : <b className="pv-tnum" style={{ ['--rs' as string]: ringFont(h.done) + 'px' }}><span>{h.done}</span><small>/{h.total}</small></b>}
             </div>
             <div className="pv-kpi-txt">
               <strong>{closed ? tt('term.doneSt') : (h.done === 1 ? tt('pv.doneOne') : tt('pv.doneN', { n: h.done }))}</strong>
@@ -1199,6 +1204,7 @@ function PollsTab({ p, reload }: { p: Project; reload: () => void }) {
 function EditProject({ p, onClose, onSaved }: { p: Project; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(p.name)
   const [deadline, setDeadline] = useState(p.deadline || '')
+  const [hasDl, setHasDl] = useState(!!p.deadline)
   const [labels, setLabels] = useState<ProjectLabel[]>([])
   const [labelId, setLabelId] = useState(p.labelId || '')
   const [busy, setBusy] = useState(false)
@@ -1238,7 +1244,7 @@ function EditProject({ p, onClose, onSaved }: { p: Project; onClose: () => void;
   async function save() {
     if (!name.trim()) { toastErr(tt('pd.nameEmpty')); return }
     setBusy(true)
-    try { await api('PATCH', '/projects/' + p.id, { name: name.trim(), deadline: deadline || null, labelId: labelId || null }); toast(tt('pd.projUpd')); onSaved() }
+    try { await api('PATCH', '/projects/' + p.id, { name: name.trim(), deadline: hasDl && deadline ? deadline : null, labelId: labelId || null }); toast(tt('pd.projUpd')); onSaved() }
     catch (e: any) { toastErr(e.message); setBusy(false) }
   }
   return (
@@ -1258,8 +1264,16 @@ function EditProject({ p, onClose, onSaved }: { p: Project; onClose: () => void;
       </div>
       <div className="field"><label>{tt('proj.name')}</label>
         <MicInput value={name} onChange={setName} placeholder="Nom du projet" /></div>
-      <div className="field"><label>{tt('pd.deadline')}</label>
-        <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></div>
+      <div className="field">
+        <div className="dl-row">
+          <span>{tt('pd.hasDeadline')}</span>
+          <button type="button" className={'mail-switch' + (hasDl ? ' on' : '')} role="switch" aria-checked={hasDl} aria-label={tt('pd.hasDeadline')}
+            onClick={() => { const on = !hasDl; setHasDl(on); if (on && !deadline) setDeadline(new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)) }}>
+            <span className="mail-switch-knob" />
+          </button>
+        </div>
+        {hasDl && <input type="date" aria-label={tt('pd.deadline')} value={deadline} onChange={(e) => setDeadline(e.target.value)} />}
+      </div>
       <div className="field"><label>{tt('proj.labelList')}</label>
         <select value={labelId} onChange={(e) => setLabelId(e.target.value)}>
           {labels.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}

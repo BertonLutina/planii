@@ -20,6 +20,14 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.12.1', date: '2026-11-28',
+    title: { fr: 'Date de livraison facultative et anneau de progression lisible', en: 'Optional delivery date and a readable progress ring' },
+    items: [
+      c('La date de livraison d’un projet est un choix : un interrupteur « Avec une date de livraison » à la création et à la modification. Sans date, plus de pastille « en retard ».', 'A project’s delivery date is now a choice: a “Has a delivery date” switch when creating and editing. With no date, there is no “late” badge.'),
+      f('Le nombre de tâches terminées reste toujours à l’intérieur de l’anneau de progression, même avec des centaines de tâches.', 'The completed-tasks number now always stays inside the progress ring, even with hundreds of tasks.', 'web'),
+    ],
+  },
+  {
     version: '1.12.0', date: '2026-11-28',
     title: { fr: 'Quitter un projet et filtrer par priorité', en: 'Leave a project and filter by priority' },
     items: [

@@ -294,6 +294,7 @@ function NewProject({ labels, onClose, onCreated }: { labels: ProjectLabel[]; on
   const { t: tr } = useI18n()
   const defaultLabel = labels.find((l) => l.label.toLowerCase() === 'travail') || labels[0]
   const [f, setF] = useState({ name: '', type: 'solo', deadline: '', labelId: defaultLabel?.id || '' })
+  const [hasDl, setHasDl] = useState(false)
   const [busy, setBusy] = useState(false)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -303,7 +304,7 @@ function NewProject({ labels, onClose, onCreated }: { labels: ProjectLabel[]; on
     if (!f.name.trim()) return
     setBusy(true)
     try {
-      const r = await api<{ project: { id: string } }>('POST', '/projects', { name: f.name.trim(), type: f.type, deadline: f.deadline || null, labelId: f.labelId || null })
+      const r = await api<{ project: { id: string } }>('POST', '/projects', { name: f.name.trim(), type: f.type, deadline: hasDl && f.deadline ? f.deadline : null, labelId: f.labelId || null })
       if (imageFile) {
         try { await apiUpload('/projects/' + r.project.id + '/image', imageFile) }
         catch (e: any) { toastErr(e.message) }
@@ -349,8 +350,16 @@ function NewProject({ labels, onClose, onCreated }: { labels: ProjectLabel[]; on
           {labels.map((l) => <option key={l.id} value={l.id}>{trTerm(l.label)}</option>)}
         </select>
       </div>
-      <div className="field"><label>{tr('proj.deadline')}</label>
-        <input type="date" value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} /></div>
+      <div className="field">
+        <div className="dl-row">
+          <span>{tr('pd.hasDeadline')}</span>
+          <button type="button" className={'mail-switch' + (hasDl ? ' on' : '')} role="switch" aria-checked={hasDl} aria-label={tr('pd.hasDeadline')}
+            onClick={() => { const on = !hasDl; setHasDl(on); if (on && !f.deadline) setF({ ...f, deadline: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) }) }}>
+            <span className="mail-switch-knob" />
+          </button>
+        </div>
+        {hasDl && <input type="date" aria-label={tr('proj.deadline')} value={f.deadline} onChange={(e) => setF({ ...f, deadline: e.target.value })} />}
+      </div>
       <div className="sheet-actions">
         <button className="btn primary" disabled={busy} onClick={create}>{tr('action.create')}</button>
         <button className="btn ghost" onClick={onClose}>{tr('action.cancel')}</button>

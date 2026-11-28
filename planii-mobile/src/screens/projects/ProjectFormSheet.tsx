@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
-import { Avatar, Banner, Button, Ic, Sheet } from '@/components/ui'
+import { Avatar, Banner, Button, Ic, Sheet, Switch } from '@/components/ui'
 import { MicField } from '@/components/Mic'
 import { api, apiUpload, mediaUrl } from '@/lib/api'
 import { t, trTerm, useI18n } from '@/lib/i18n'
@@ -139,6 +139,26 @@ export interface NewProjectSheetProps {
   onCreated: (id: string) => void
 }
 
+/** Date de livraison facultative : un interrupteur décide si le projet en a une ;
+ *  désactivé, aucune échéance n'existe, donc jamais de pastille « en retard ». */
+function DeadlineField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const { c } = useTheme()
+  const on = !!value
+  return (
+    <View style={s.block}>
+      <View style={s.dlRow}>
+        <Text style={[s.dlLabel, { color: c.text }]}>{t('pd.hasDeadline')}</Text>
+        <Switch
+          value={on}
+          accessibilityLabel={t('pd.hasDeadline')}
+          onValueChange={(v) => onChange(v ? new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) : '')}
+        />
+      </View>
+      {on && <DateTimeField label={label} value={value} onChange={onChange} placeholder={t('vw.none')} />}
+    </View>
+  )
+}
+
 export function NewProjectSheet({ open, onClose, labels, onCreated }: NewProjectSheetProps) {
   useI18n()
   const defaultLabel = labels.find((l) => l.label.toLowerCase() === 'travail') || labels[0]
@@ -213,13 +233,7 @@ export function NewProjectSheet({ open, onClose, labels, onCreated }: NewProject
         onChange={(v) => setF({ ...f, type: v })}
       />
       {labels.length > 0 && <LabelPicker labels={labels} value={f.labelId} onChange={(v) => setF({ ...f, labelId: v })} />}
-      <DateTimeField
-        label={t('proj.deadline')}
-        value={f.deadline}
-        onChange={(v) => setF({ ...f, deadline: v })}
-        clearable
-        placeholder={t('vw.none')}
-      />
+      <DeadlineField label={t('proj.deadline')} value={f.deadline} onChange={(v) => setF({ ...f, deadline: v })} />
     </Sheet>
   )
 }
@@ -307,19 +321,15 @@ export function EditProjectSheet({ open, onClose, project, labels, onSaved }: Ed
         returnKeyType="done"
       />
       {labels.length > 0 && <LabelPicker labels={labels} value={f.labelId} onChange={(v) => setF({ ...f, labelId: v })} />}
-      <DateTimeField
-        label={t('pd.deadline')}
-        value={f.deadline}
-        onChange={(v) => setF({ ...f, deadline: v })}
-        clearable
-        placeholder={t('vw.none')}
-      />
+      <DeadlineField label={t('pd.deadline')} value={f.deadline} onChange={(v) => setF({ ...f, deadline: v })} />
     </Sheet>
   )
 }
 
 const s = StyleSheet.create({
   grow: { flex: 1 },
+  dlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
+  dlLabel: { flex: 1, fontSize: 14, fontWeight: '700' },
   block: { marginBottom: 14 },
   label: { fontSize: 13, fontWeight: '600', marginBottom: 8 },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
