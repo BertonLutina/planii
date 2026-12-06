@@ -20,6 +20,13 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.12.2', date: '2026-12-06',
+    title: { fr: 'Qui a attribué la tâche, dans les e-mails', en: 'Who assigned the task, in the emails' },
+    items: [
+      c('Les e-mails d’attribution de tâche indiquent maintenant qui a attribué la tâche : le nom figure dans la phrase et dans une ligne « Attribuée par », pour le responsable comme pour les leaders. La notification dans l’appli le mentionne aussi.', 'Task-assignment emails now say who assigned the task: the name appears in the sentence and in an “Assigned by” line, for the assignee and for the leads. The in-app notification mentions it too.'),
+    ],
+  },
+  {
     version: '1.12.1', date: '2026-11-28',
     title: { fr: 'Date de livraison facultative et anneau de progression lisible', en: 'Optional delivery date and a readable progress ring' },
     items: [

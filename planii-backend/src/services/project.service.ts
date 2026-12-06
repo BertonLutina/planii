@@ -254,18 +254,19 @@ export async function sendTaskAssignmentMails({
   const rowsFor = (l?: string | null): ([string, string] | null)[] => [
     [mt(l, 'r.task'), task.title],
     [mt(l, 'r.assignee'), assignee.name],
+    [mt(l, 'r.assignedBy'), actor.name],
     task.priority ? [mt(l, 'r.priority'), 'P' + task.priority] : null,
     task.due ? [mt(l, 'r.due'), task.due] : null,
     source === 'meeting' ? [mt(l, 'r.origin'), mt(l, 'r.meeting')] : null,
   ]
   if (assignee.email && assignee.id !== actor.id) {
     await sendMail(assignee.email, mt(assignee.lang, 'tAssign.s', { title: task.title }), {
-      intro: mt(assignee.lang, 'tAssign.i', { title: task.title, project: project.name }),
+      intro: mt(assignee.lang, 'tAssign.i', { actor: actor.name, title: task.title, project: project.name }),
       rows: rowsFor(assignee.lang),
       ctaText: mt(assignee.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'tAssign', userId: assignee.id, prefs: assignee.email_notifs })
-    await notify(assignee.id, 'task_assigned', `Tâche attribuée : ${task.title}`, `Projet « ${project.name} »`)
+    await notify(assignee.id, 'task_assigned', `Tâche attribuée : ${task.title}`, `Projet « ${project.name} » · par ${actor.name}`)
   }
   for (const manager of await UserModel.projectManagers(project.id)) {
     if (!manager.email || manager.id === assignee.id) continue

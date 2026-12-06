@@ -7,8 +7,8 @@ type D = Record<string, string>
 
 const fr: D = {
   cta: 'Ouvrir Planii',
-  'r.project': 'Projet', 'r.task': 'Tâche', 'r.assignee': 'Responsable', 'r.status': 'Statut', 'r.due': 'Échéance', 'r.priority': 'Priorité', 'r.type': 'Type', 'r.origin': 'Origine', 'r.meeting': 'Meeting', 'r.title': 'Intitulé', 'r.slot': 'Date et créneau', 'r.desc': 'Description', 'r.organizer': 'Organisateur',
-  'tAssign.s': 'Tâche attribuée : {title}', 'tAssign.i': 'La tâche « {title} » vous a été attribuée dans le projet « {project} ».',
+  'r.project': 'Projet', 'r.task': 'Tâche', 'r.assignee': 'Responsable', 'r.assignedBy': 'Attribuée par', 'r.status': 'Statut', 'r.due': 'Échéance', 'r.priority': 'Priorité', 'r.type': 'Type', 'r.origin': 'Origine', 'r.meeting': 'Meeting', 'r.title': 'Intitulé', 'r.slot': 'Date et créneau', 'r.desc': 'Description', 'r.organizer': 'Organisateur',
+  'tAssign.s': 'Tâche attribuée : {title}', 'tAssign.i': '{actor} vous a attribué la tâche « {title} » dans le projet « {project} ».',
   'tAssignMgr.s': 'Tâche attribuée dans « {project} »', 'tAssignMgr.i': '{actor} a attribué la tâche « {title} » à {assignee}.',
   'tNew.s': 'Nouvelle tâche dans « {project} » : {title}', 'tNew.i': '{actor} a ajouté une tâche non assignée au projet « {project} ».',
   'tStatus.s': 'Statut modifié : {title}', 'tStatus.i': '{actor} a déplacé la tâche « {title} » vers « {status} » dans le projet « {project} ».',
@@ -36,8 +36,8 @@ const fr: D = {
 }
 const en: D = {
   cta: 'Open Planii',
-  'r.project': 'Project', 'r.task': 'Task', 'r.assignee': 'Assignee', 'r.status': 'Status', 'r.due': 'Due date', 'r.priority': 'Priority', 'r.type': 'Type', 'r.origin': 'Origin', 'r.meeting': 'Meeting', 'r.title': 'Title', 'r.slot': 'Date and time', 'r.desc': 'Description', 'r.organizer': 'Organizer',
-  'tAssign.s': 'Task assigned: {title}', 'tAssign.i': 'The task “{title}” was assigned to you in the project “{project}”.',
+  'r.project': 'Project', 'r.task': 'Task', 'r.assignee': 'Assignee', 'r.assignedBy': 'Assigned by', 'r.status': 'Status', 'r.due': 'Due date', 'r.priority': 'Priority', 'r.type': 'Type', 'r.origin': 'Origin', 'r.meeting': 'Meeting', 'r.title': 'Title', 'r.slot': 'Date and time', 'r.desc': 'Description', 'r.organizer': 'Organizer',
+  'tAssign.s': 'Task assigned: {title}', 'tAssign.i': '{actor} assigned you the task “{title}” in the project “{project}”.',
   'tAssignMgr.s': 'Task assigned in “{project}”', 'tAssignMgr.i': '{actor} assigned the task “{title}” to {assignee}.',
   'tNew.s': 'New task in “{project}”: {title}', 'tNew.i': '{actor} added an unassigned task to the project “{project}”.',
   'tStatus.s': 'Status changed: {title}', 'tStatus.i': '{actor} moved the task “{title}” to “{status}” in the project “{project}”.',
@@ -65,8 +65,8 @@ const en: D = {
 }
 const nl: D = {
   cta: 'Planii openen',
-  'r.project': 'Project', 'r.task': 'Taak', 'r.assignee': 'Verantwoordelijke', 'r.due': 'Deadline', 'r.priority': 'Prioriteit', 'r.type': 'Type', 'r.origin': 'Oorsprong', 'r.meeting': 'Meeting', 'r.title': 'Titel', 'r.slot': 'Datum en tijdslot', 'r.desc': 'Beschrijving', 'r.organizer': 'Organisator',
-  'tAssign.s': 'Taak toegewezen: {title}', 'tAssign.i': 'De taak “{title}” is aan jou toegewezen in het project “{project}”.',
+  'r.project': 'Project', 'r.task': 'Taak', 'r.assignee': 'Verantwoordelijke', 'r.assignedBy': 'Toegewezen door', 'r.due': 'Deadline', 'r.priority': 'Prioriteit', 'r.type': 'Type', 'r.origin': 'Oorsprong', 'r.meeting': 'Meeting', 'r.title': 'Titel', 'r.slot': 'Datum en tijdslot', 'r.desc': 'Beschrijving', 'r.organizer': 'Organisator',
+  'tAssign.s': 'Taak toegewezen: {title}', 'tAssign.i': '{actor} heeft de taak “{title}” aan jou toegewezen in het project “{project}”.',
   'tAssignMgr.s': 'Taak toegewezen in “{project}”', 'tAssignMgr.i': '{actor} heeft de taak “{title}” toegewezen aan {assignee}.',
   'tNew.s': 'Nieuwe taak in “{project}”: {title}', 'tNew.i': '{actor} heeft een niet-toegewezen taak toegevoegd aan het project “{project}”.',
   'remind.s': 'Herinnering: “{title}” morgen in te leveren', 'remind.i': 'De taak “{title}” van project “{project}” vervalt morgen.',
@@ -88,8 +88,8 @@ const nl: D = {
 }
 const es: D = {
   cta: 'Abrir Planii',
-  'r.project': 'Proyecto', 'r.task': 'Tarea', 'r.assignee': 'Responsable', 'r.due': 'Fecha límite', 'r.priority': 'Prioridad', 'r.type': 'Tipo', 'r.origin': 'Origen', 'r.meeting': 'Reunión', 'r.title': 'Título', 'r.slot': 'Fecha y franja', 'r.desc': 'Descripción', 'r.organizer': 'Organizador',
-  'tAssign.s': 'Tarea asignada: {title}', 'tAssign.i': 'La tarea «{title}» te fue asignada en el proyecto «{project}».',
+  'r.project': 'Proyecto', 'r.task': 'Tarea', 'r.assignee': 'Responsable', 'r.assignedBy': 'Asignada por', 'r.due': 'Fecha límite', 'r.priority': 'Prioridad', 'r.type': 'Tipo', 'r.origin': 'Origen', 'r.meeting': 'Reunión', 'r.title': 'Título', 'r.slot': 'Fecha y franja', 'r.desc': 'Descripción', 'r.organizer': 'Organizador',
+  'tAssign.s': 'Tarea asignada: {title}', 'tAssign.i': '{actor} te asignó la tarea «{title}» en el proyecto «{project}».',
   'tAssignMgr.s': 'Tarea asignada en «{project}»', 'tAssignMgr.i': '{actor} asignó la tarea «{title}» a {assignee}.',
   'tNew.s': 'Nueva tarea en «{project}»: {title}', 'tNew.i': '{actor} añadió una tarea sin asignar al proyecto «{project}».',
   'remind.s': 'Recordatorio: «{title}» vence mañana', 'remind.i': 'La tarea «{title}» del proyecto «{project}» vence mañana.',
@@ -111,8 +111,8 @@ const es: D = {
 }
 const pt: D = {
   cta: 'Abrir Planii',
-  'r.project': 'Projeto', 'r.task': 'Tarefa', 'r.assignee': 'Responsável', 'r.due': 'Prazo', 'r.priority': 'Prioridade', 'r.type': 'Tipo', 'r.origin': 'Origem', 'r.meeting': 'Reunião', 'r.title': 'Título', 'r.slot': 'Data e horário', 'r.desc': 'Descrição', 'r.organizer': 'Organizador',
-  'tAssign.s': 'Tarefa atribuída: {title}', 'tAssign.i': 'A tarefa «{title}» foi-te atribuída no projeto «{project}».',
+  'r.project': 'Projeto', 'r.task': 'Tarefa', 'r.assignee': 'Responsável', 'r.assignedBy': 'Atribuída por', 'r.due': 'Prazo', 'r.priority': 'Prioridade', 'r.type': 'Tipo', 'r.origin': 'Origem', 'r.meeting': 'Reunião', 'r.title': 'Título', 'r.slot': 'Data e horário', 'r.desc': 'Descrição', 'r.organizer': 'Organizador',
+  'tAssign.s': 'Tarefa atribuída: {title}', 'tAssign.i': '{actor} atribuiu-te a tarefa «{title}» no projeto «{project}».',
   'tAssignMgr.s': 'Tarefa atribuída em «{project}»', 'tAssignMgr.i': '{actor} atribuiu a tarefa «{title}» a {assignee}.',
   'tNew.s': 'Nova tarefa em «{project}»: {title}', 'tNew.i': '{actor} adicionou uma tarefa sem responsável ao projeto «{project}».',
   'remind.s': 'Lembrete: «{title}» vence amanhã', 'remind.i': 'A tarefa «{title}» do projeto «{project}» vence amanhã.',
@@ -134,8 +134,8 @@ const pt: D = {
 }
 const it: D = {
   cta: 'Apri Planii',
-  'r.project': 'Progetto', 'r.task': 'Attività', 'r.assignee': 'Responsabile', 'r.due': 'Scadenza', 'r.priority': 'Priorità', 'r.type': 'Tipo', 'r.origin': 'Origine', 'r.meeting': 'Riunione', 'r.title': 'Titolo', 'r.slot': 'Data e orario', 'r.desc': 'Descrizione', 'r.organizer': 'Organizzatore',
-  'tAssign.s': 'Attività assegnata: {title}', 'tAssign.i': 'L’attività «{title}» ti è stata assegnata nel progetto «{project}».',
+  'r.project': 'Progetto', 'r.task': 'Attività', 'r.assignee': 'Responsabile', 'r.assignedBy': 'Assegnata da', 'r.due': 'Scadenza', 'r.priority': 'Priorità', 'r.type': 'Tipo', 'r.origin': 'Origine', 'r.meeting': 'Riunione', 'r.title': 'Titolo', 'r.slot': 'Data e orario', 'r.desc': 'Descrizione', 'r.organizer': 'Organizzatore',
+  'tAssign.s': 'Attività assegnata: {title}', 'tAssign.i': '{actor} ti ha assegnato l’attività «{title}» nel progetto «{project}».',
   'tAssignMgr.s': 'Attività assegnata in «{project}»', 'tAssignMgr.i': '{actor} ha assegnato l’attività «{title}» a {assignee}.',
   'tNew.s': 'Nuova attività in «{project}»: {title}', 'tNew.i': '{actor} ha aggiunto un’attività non assegnata al progetto «{project}».',
   'remind.s': 'Promemoria: «{title}» scade domani', 'remind.i': 'L’attività «{title}» del progetto «{project}» scade domani.',
@@ -157,8 +157,8 @@ const it: D = {
 }
 const el: D = {
   cta: 'Άνοιγμα Planii',
-  'r.project': 'Έργο', 'r.task': 'Εργασία', 'r.assignee': 'Υπεύθυνος', 'r.due': 'Προθεσμία', 'r.priority': 'Προτεραιότητα', 'r.type': 'Τύπος', 'r.origin': 'Προέλευση', 'r.meeting': 'Συνάντηση', 'r.title': 'Τίτλος', 'r.slot': 'Ημερομηνία και ώρα', 'r.desc': 'Περιγραφή', 'r.organizer': 'Διοργανωτής',
-  'tAssign.s': 'Ανάθεση εργασίας: {title}', 'tAssign.i': 'Η εργασία «{title}» σου ανατέθηκε στο έργο «{project}».',
+  'r.project': 'Έργο', 'r.task': 'Εργασία', 'r.assignee': 'Υπεύθυνος', 'r.assignedBy': 'Ανατέθηκε από', 'r.due': 'Προθεσμία', 'r.priority': 'Προτεραιότητα', 'r.type': 'Τύπος', 'r.origin': 'Προέλευση', 'r.meeting': 'Συνάντηση', 'r.title': 'Τίτλος', 'r.slot': 'Ημερομηνία και ώρα', 'r.desc': 'Περιγραφή', 'r.organizer': 'Διοργανωτής',
+  'tAssign.s': 'Ανάθεση εργασίας: {title}', 'tAssign.i': 'Ο/Η {actor} σου ανέθεσε την εργασία «{title}» στο έργο «{project}».',
   'tAssignMgr.s': 'Ανάθεση εργασίας στο «{project}»', 'tAssignMgr.i': 'Ο/Η {actor} ανέθεσε την εργασία «{title}» στον/στην {assignee}.',
   'tNew.s': 'Νέα εργασία στο «{project}»: {title}', 'tNew.i': 'Ο/Η {actor} πρόσθεσε μια μη ανατεθειμένη εργασία στο έργο «{project}».',
   'remind.s': 'Υπενθύμιση: «{title}» λήγει αύριο', 'remind.i': 'Η εργασία «{title}» του έργου «{project}» λήγει αύριο.',
@@ -180,8 +180,8 @@ const el: D = {
 }
 const ru: D = {
   cta: 'Открыть Planii',
-  'r.project': 'Проект', 'r.task': 'Задача', 'r.assignee': 'Ответственный', 'r.due': 'Срок', 'r.priority': 'Приоритет', 'r.type': 'Тип', 'r.origin': 'Источник', 'r.meeting': 'Встреча', 'r.title': 'Название', 'r.slot': 'Дата и время', 'r.desc': 'Описание', 'r.organizer': 'Организатор',
-  'tAssign.s': 'Задача назначена: {title}', 'tAssign.i': 'Задача «{title}» назначена вам в проекте «{project}».',
+  'r.project': 'Проект', 'r.task': 'Задача', 'r.assignee': 'Ответственный', 'r.assignedBy': 'Назначил(а)', 'r.due': 'Срок', 'r.priority': 'Приоритет', 'r.type': 'Тип', 'r.origin': 'Источник', 'r.meeting': 'Встреча', 'r.title': 'Название', 'r.slot': 'Дата и время', 'r.desc': 'Описание', 'r.organizer': 'Организатор',
+  'tAssign.s': 'Задача назначена: {title}', 'tAssign.i': '{actor} назначил(а) вам задачу «{title}» в проекте «{project}».',
   'tAssignMgr.s': 'Задача назначена в «{project}»', 'tAssignMgr.i': '{actor} назначил(а) задачу «{title}» — {assignee}.',
   'tNew.s': 'Новая задача в «{project}»: {title}', 'tNew.i': '{actor} добавил(а) неназначенную задачу в проект «{project}».',
   'remind.s': 'Напоминание: «{title}» — срок завтра', 'remind.i': 'Срок задачи «{title}» проекта «{project}» истекает завтра.',
@@ -203,8 +203,8 @@ const ru: D = {
 }
 const sw: D = {
   cta: 'Fungua Planii',
-  'r.project': 'Mradi', 'r.task': 'Kazi', 'r.assignee': 'Mhusika', 'r.due': 'Tarehe ya mwisho', 'r.priority': 'Kipaumbele', 'r.type': 'Aina', 'r.origin': 'Chanzo', 'r.meeting': 'Mkutano', 'r.title': 'Kichwa', 'r.slot': 'Tarehe na muda', 'r.desc': 'Maelezo', 'r.organizer': 'Mratibu',
-  'tAssign.s': 'Kazi imekabidhiwa: {title}', 'tAssign.i': 'Kazi «{title}» imekabidhiwa kwako katika mradi «{project}».',
+  'r.project': 'Mradi', 'r.task': 'Kazi', 'r.assignee': 'Mhusika', 'r.assignedBy': 'Imekabidhiwa na', 'r.due': 'Tarehe ya mwisho', 'r.priority': 'Kipaumbele', 'r.type': 'Aina', 'r.origin': 'Chanzo', 'r.meeting': 'Mkutano', 'r.title': 'Kichwa', 'r.slot': 'Tarehe na muda', 'r.desc': 'Maelezo', 'r.organizer': 'Mratibu',
+  'tAssign.s': 'Kazi imekabidhiwa: {title}', 'tAssign.i': '{actor} amekukabidhi kazi «{title}» katika mradi «{project}».',
   'tAssignMgr.s': 'Kazi imekabidhiwa katika «{project}»', 'tAssignMgr.i': '{actor} amemkabidhi {assignee} kazi «{title}».',
   'tNew.s': 'Kazi mpya katika «{project}»: {title}', 'tNew.i': '{actor} ameongeza kazi isiyo na mhusika kwenye mradi «{project}».',
   'remind.s': 'Kumbusho: «{title}» inatakiwa kesho', 'remind.i': 'Kazi «{title}» ya mradi «{project}» inafikia mwisho kesho.',
