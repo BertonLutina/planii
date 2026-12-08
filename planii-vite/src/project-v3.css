@@ -268,7 +268,9 @@ button.pv-pr{cursor:pointer}
 .pv-kc-subs{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--pv-line)}
 .pv-kc-sub{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600}
 .pv-kc-sub .pv-box{width:16px;height:16px}
-.pv-kc-sub.done span{text-decoration:line-through;color:var(--pv-hint)}
+.pv-kc-sub.done .st{text-decoration:line-through;color:var(--pv-hint)}
+.pv-kc-sub .st{flex:1;min-width:0}
+.pv-kc-sub .who{display:flex;flex:none}
 .pv-kmore{border:0;background:none;color:var(--pv-muted);font-size:14px;font-weight:700;padding:10px;border-radius:12px;cursor:pointer;font-family:inherit}
 .pv-kmore:hover{background:var(--pv-col2);color:var(--pv-text)}
 .pv-kadd{display:flex;align-items:center;gap:8px;border:1px dashed var(--pv-line2);background:none;border-radius:12px;height:42px;padding:0 14px;color:var(--pv-hint);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
@@ -419,7 +421,8 @@ button.pv-gbtn{border:0;background:none;width:100%;text-align:left;color:inherit
 .pv-bar .track i{display:block;height:100%;background:var(--pv-acc);border-radius:4px}
 .pv-bar b{font-size:14px;font-weight:800}
 .pv-kc .pv-more{flex:none}
-.pv-kc .subtask-add{display:flex;gap:8px;align-items:center}
+.pv-kc .subtask-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pv-kc .subtask-add .sub-who{flex:1 0 100%;height:38px;border-radius:10px;border:1px solid var(--pv-line2);background:var(--pv-field);color:var(--pv-text);padding:0 10px;font-size:14px}
 .pv-kc .subtask-add input{flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid var(--pv-line2);background:var(--pv-field);color:var(--pv-text);padding:0 12px;font-size:14px}
 @media (max-width:900px){
   .pv-kc .pv-more,.pv-row .pv-more{opacity:1}

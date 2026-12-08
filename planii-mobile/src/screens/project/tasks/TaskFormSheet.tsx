@@ -21,7 +21,7 @@ import { errMsg, toastAfterSheet, toastErrAfterSheet } from '../lib/flow'
 
    Deux formes dans la même feuille :
      — tâche racine : le formulaire complet ;
-     — sous-tâche (`parentId`) : le web n'envoie qu'un titre, on ne demande donc que ça.
+     — sous-tâche (`parentId`) : comme sur le web, un titre et un responsable.
 
    Les fichiers sont envoyés juste après la création (la tâche doit exister pour les recevoir).
    Le titre et la description portent le micro (`MicField`) ; l'assistant vocal guidé vit dans l'onglet. */
@@ -123,7 +123,7 @@ export function NewTaskSheet({
     setErr(null)
     setBusy(true)
     const body = sub
-      ? { title: f.title.trim(), parentId, priority: 6 }
+      ? { title: f.title.trim(), parentId, priority: 6, assigneeId: f.assigneeId || null }
       : {
         title: f.title.trim(),
         description: f.desc.trim() || null,
@@ -226,6 +226,15 @@ export function NewTaskSheet({
         returnKeyType="done"
         onSubmitEditing={create}
       />
+
+      {sub && (
+        <SelectBox
+          label={t('td.assignee')}
+          value={f.assigneeId}
+          options={assigneeOpts}
+          onChange={(v) => setF({ ...f, assigneeId: v })}
+        />
+      )}
 
       {!sub && (
         <>

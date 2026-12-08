@@ -281,6 +281,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [addSubFor, setAddSubFor] = useState<string | null>(null)
   const [subTitle, setSubTitle] = useState('')
+  const [subWho, setSubWho] = useState('')
   const [sortMode, setSortMode] = useState<TaskSort>('priority')
   const [sortDir, setSortDir] = useState<Dir>('asc')
   const [dragId, setDragId] = useState<string | null>(null)
@@ -321,9 +322,15 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const closed = p.status === 'done'
   const manageAll = canManage(p.my_role)
 
+  const subWhoSelect = (
+    <select className="sub-who" aria-label={tt('td.assignee')} value={subWho} onChange={(e) => setSubWho(e.target.value)}>
+      <option value="">{tt('pd.toTakeCap')}</option>
+      {p.members.map((m) => <option key={m.id} value={m.id}>{m.name.split(' ')[0]}</option>)}
+    </select>
+  )
   async function addSub(parentId: string) {
     if (!subTitle.trim()) return
-    try { await api('POST', '/projects/' + p.id + '/tasks', { title: subTitle.trim(), parentId, priority: 6 }); setSubTitle(''); setAddSubFor(null); reload() }
+    try { await api('POST', '/projects/' + p.id + '/tasks', { title: subTitle.trim(), parentId, priority: 6, assigneeId: subWho || null }); setSubTitle(''); setSubWho(''); setAddSubFor(null); reload() }
     catch (e: any) { toastErr(e.message) }
   }
   async function toggle(t: Task) { try { await api('PATCH', '/tasks/' + t.id, { done: !t.done }); if (!t.done) toast(tt('pd.taskDone')); reload() } catch (e: any) { toastErr(e.message) } }
@@ -472,11 +479,13 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
                 <button type="button" className={'pv-box' + (s.done ? ' done' : '')} disabled={s.assigneeId !== me.id || closed} onClick={() => toggle(s)} aria-label={tt('home.check')}>
                   {s.done && <Ic name="check" s={12} c="#fff" strokeWidth={3} />}
                 </button>
-                <span>{s.title}</span>
+                <span className="st">{s.title}</span>
+                {s.assigneeId && <span className="who" title={memberName(s.assigneeId)}><PvAvatar name={memberName(s.assigneeId)} size="sm" /></span>}
               </div>
             ))}
             {addSubFor === t.id && (
               <div className="subtask-add">
+                {subWhoSelect}
                 <input autoFocus value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder={tt('pd.newSub')} onKeyDown={(e) => { if (e.key === 'Enter') addSub(t.id) }} />
                 <Mic value={subTitle} onChange={setSubTitle} />
                 <button type="button" className="pv-btn sm acc" onClick={() => addSub(t.id)}>{tt('action.add')}</button>
@@ -679,6 +688,21 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
         />
       )}
       {p.tasks.length > 0 && effView === 'columns' && renderBoard()}
+      {addSubFor && effView !== 'columns' && (
+        <PvDialog
+          title={tt('pd.mSub')}
+          onClose={() => setAddSubFor(null)}
+          footer={<>
+            <button type="button" className="pv-btn ghost" onClick={() => setAddSubFor(null)}>{tt('action.cancel')}</button>
+            <button type="button" className="pv-btn acc" onClick={() => addSub(addSubFor)}>{tt('action.add')}</button>
+          </>}
+        >
+          <div className="pv-fld"><label htmlFor="sub-title">{tt('pv.title')}</label>
+            <input id="sub-title" type="text" autoFocus autoComplete="off" value={subTitle} placeholder={tt('pd.newSub')}
+              onChange={(e) => setSubTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addSub(addSubFor) }} /></div>
+          <div className="pv-fld"><label>{tt('td.assignee')}</label>{subWhoSelect}</div>
+        </PvDialog>
+      )}
 
       {hasMore && loadMore && (
         <div className="pv-gwrap" style={{ paddingTop: 0 }}>
@@ -713,7 +737,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
         return (
           <Modal title={mt.title} onClose={() => setMenuId(null)}>
             {(pr.canEditMeta || pr.canLogHours) && <button className="mact" onClick={() => { setMenuId(null); setEditId(mt.id) }}><span className="mi"><Ic name="edit" s={17} /></span>{tt('pd.mEdit')}</button>}
-            {!isSub && !closed && <button className="mact" onClick={() => { setMenuId(null); setSubTitle(''); setAddSubFor(mt.id) }}><span className="mi"><Ic name="plus" s={17} /></span>{tt('pd.mSub')}</button>}
+            {!isSub && !closed && <button className="mact" onClick={() => { setMenuId(null); setSubTitle(''); setSubWho(''); setAddSubFor(mt.id) }}><span className="mi"><Ic name="plus" s={17} /></span>{tt('pd.mSub')}</button>}
             {pr.canMove && !isSub && statuses.filter((s) => s.key !== statusOf(mt) && (s.key !== 'transferred' || mt.transferable)).map((s) => (
               <button key={s.key} className="mact" onClick={() => { setMenuId(null); moveTask(mt, s.key) }}><span className="mi"><i className="mact-dot" style={{ background: s.color }} /></span>{tt('pd.mMoveTo', { s: trTerm(s.label) })}</button>
             ))}

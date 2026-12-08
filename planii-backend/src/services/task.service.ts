@@ -67,7 +67,7 @@ async function sendTaskTransferMails({
   if (toUser.email) {
     await sendMail(toUser.email, mt(toUser.lang, 'tTransferReceived.s', { title: task.title }), {
       intro: mt(toUser.lang, 'tTransferReceived.i', { actor: actor.name, title: task.title, project: project.name }),
-      rows: taskMailRows(toUser.lang, project, task, [[mt(toUser.lang, 'r.assignee'), toUser.name]]),
+      rows: taskMailRows(toUser.lang, project, task, [[mt(toUser.lang, 'r.assignee'), toUser.name], [mt(toUser.lang, 'r.transferredBy'), actor.name]]),
       ctaText: mt(toUser.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'tTransferReceived', userId: toUser.id, prefs: toUser.email_notifs })

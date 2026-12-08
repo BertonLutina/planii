@@ -20,6 +20,23 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.12.4', date: '2026-12-08',
+    title: { fr: 'Un responsable pour chaque sous-tâche', en: 'An assignee for every subtask' },
+    items: [
+      a('À la création d’une sous-tâche, on choisit son responsable (il reçoit le mail d’attribution). Pour travailler à plusieurs sur une tâche : une sous-tâche par personne.', 'When creating a subtask you now pick its assignee (they get the assignment email). To work on a task together: one subtask per person.'),
+      a('En vue Colonnes, chaque sous-tâche affiche l’avatar de son responsable.', 'In Columns view, each subtask shows its assignee’s avatar.', 'web'),
+      f('« Ajouter une sous-tâche » ne faisait rien en vue Tableau et Grille : une fenêtre de saisie s’ouvre maintenant.', '“Add a subtask” did nothing in Table and Grid views: an input window now opens.', 'web'),
+    ],
+  },
+  {
+    version: '1.12.3', date: '2026-12-08',
+    title: { fr: 'E-mails de transfert de tâche', en: 'Task transfer emails' },
+    items: [
+      c('Lors d’un transfert, chacun reçoit un message clair : « Vous avez transféré la tâche à … » pour la personne qui transfère, « … vous a transféré la tâche » pour celle qui la reçoit, avec une ligne « Transférée par ».', 'When a task is transferred, each person gets a clear message: “You transferred the task to …” for the sender, “… transferred the task to you” for the recipient, with a “Transferred by” line.'),
+      f('Les e-mails de transfert arrivaient en anglais en néerlandais, espagnol, portugais, italien, grec, russe et swahili : ils sont maintenant traduits.', 'Transfer emails were sent in English to Dutch, Spanish, Portuguese, Italian, Greek, Russian and Swahili users: they are now translated.'),
+    ],
+  },
+  {
     version: '1.12.2', date: '2026-12-06',
     title: { fr: 'Qui a attribué la tâche, dans les e-mails', en: 'Who assigned the task, in the emails' },
     items: [
