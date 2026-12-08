@@ -36,8 +36,8 @@ export function readableOn(hex: string): string {
 }
 
 export function TaskGrid({
-  groups, statuses, statusOf, me, closed, memberName, subsOf,
-  onToggle, onStatus, onPrio, onEdit,
+  groups, statuses, statusOf, me, closed, memberName, subsOf, parentOf,
+  onToggle, onStatus, onPrio, onOpen, onGoParent,
 }: {
   groups: GridGroup[]
   statuses: TaskStatus[]
@@ -46,10 +46,12 @@ export function TaskGrid({
   closed: boolean
   memberName: (id: string | null) => string
   subsOf: (id: string) => Task[]
+  parentOf: (t: Task) => Task | null
   onToggle: (t: Task) => void
   onStatus: (t: Task) => void
   onPrio: (t: Task) => void
-  onEdit: (t: Task) => void
+  onOpen: (t: Task) => void
+  onGoParent: (t: Task) => void
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
@@ -63,7 +65,7 @@ export function TaskGrid({
     const fg = st ? readableOn(st.color) : '#ffffff'
 
     return (
-      <div key={t.id} style={{ ['--st' as string]: st?.color || 'var(--pv-line2)' }} className={'tg-row' + (isSub ? ' sub' : '') + (t.done ? ' done' : '') + (over ? ' over' : '')}>
+      <div key={t.id} data-task={t.id} style={{ ['--st' as string]: st?.color || 'var(--pv-line2)' }} className={'tg-row' + (isSub ? ' sub' : '') + (t.done ? ' done' : '') + (over ? ' over' : '')}>
         {/* --- Tâche --- */}
         <div className="tg-c tg-title">
           <span className="tg-edge" style={{ background: st?.color || 'var(--line-strong)' }} aria-hidden="true" />
@@ -88,13 +90,18 @@ export function TaskGrid({
           >
             {t.done ? <Ic name="check" s={12} c="#fff" strokeWidth={2.6} /> : (mine && !closed ? '' : <Ic name="lock" s={10} />)}
           </button>
-          <button className="tg-name" onClick={() => onEdit(t)} title={tt('pd.mEdit')}>
+          <button className="tg-name" onClick={() => onOpen(t)}>
             {t.type && <span className={'ttype ' + typeTone(t.type)}>{trTerm(t.type)}</span>}
             <span className="tg-label">{t.title}</span>
             {subs.length > 0 && (
               <span className="tg-subs tnum">{subs.filter((s) => s.done).length}/{subs.length}</span>
             )}
           </button>
+          {!isSub && parentOf(t) && (
+            <button type="button" className="pv-plink tg-plink" onClick={() => onGoParent(parentOf(t)!)} title={tt('pd.mainTask') + ' : ' + parentOf(t)!.title}>
+              <span aria-hidden="true">↳</span><span>{parentOf(t)!.title}</span>
+            </button>
+          )}
         </div>
 
         {/* --- Responsable --- */}
@@ -150,7 +157,7 @@ export function TaskGrid({
   return (
     <div className="tgrid">
       {groups.map((g) => (
-        <section className="tg-group" key={g.id}>
+        <section className="tg-group" key={g.id} data-owner={g.id}>
           <header className="pv-gtitle">
             {g.id === 'none' ? <span className="pv-av" style={{ ['--c' as string]: 'var(--pv-hint)' }}><Ic name="hand" s={14} c="#fff" /></span> : <PvAvatar name={g.name} />}
             <b>{g.name}</b>

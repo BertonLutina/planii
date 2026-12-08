@@ -21,7 +21,8 @@ import { errMsg, toastAfterSheet, toastErrAfterSheet } from '../lib/flow'
 
    Deux formes dans la même feuille :
      — tâche racine : le formulaire complet ;
-     — sous-tâche (`parentId`) : comme sur le web, un titre et un responsable.
+     — sous-tâche (`parentId`) : mêmes champs ; « Enregistrer » garde la feuille ouverte pour la suivante,
+       « Terminer » enregistre la saisie en cours puis ferme.
 
    Les fichiers sont envoyés juste après la création (la tâche doit exister pour les recevoir).
    Le titre et la description portent le micro (`MicField`) ; l'assistant vocal guidé vit dans l'onglet. */
@@ -118,29 +119,32 @@ export function NewTaskSheet({
     }))
   }
 
-  async function create() {
+  const siblings = parentId ? p.tasks.filter((x) => x.parentId === parentId) : []
+
+  async function create(thenClose = !sub) {
+    if (busy) return
     if (!f.title.trim()) { setErr(sub ? t('pd.titleReq') : t('pv.titleErr')); return }
     setErr(null)
     setBusy(true)
-    const body = sub
-      ? { title: f.title.trim(), parentId, priority: 6, assigneeId: f.assigneeId || null }
-      : {
-        title: f.title.trim(),
-        description: f.desc.trim() || null,
-        type: f.type || null,
-        assigneeId: f.assigneeId || null,
-        due: f.due || null,
-        estHours: f.est.trim() === '' ? null : Number(f.est.replace(',', '.')),
-        priority: f.priority,
-        transferable: f.transferable,
-        statusKey: f.statusKey !== 'todo' ? f.statusKey : undefined,
-      }
+    const body = {
+      title: f.title.trim(),
+      description: f.desc.trim() || null,
+      type: f.type || null,
+      assigneeId: f.assigneeId || null,
+      due: f.due || null,
+      estHours: f.est.trim() === '' ? null : Number(f.est.replace(',', '.')),
+      priority: f.priority,
+      transferable: f.transferable,
+      statusKey: f.statusKey !== 'todo' ? f.statusKey : undefined,
+      parentId: parentId || undefined,
+    }
     let id = ''
     try {
       const r = await api<{ task: { id: string } }>('POST', '/projects/' + p.id + '/tasks', body)
       id = r.task.id
     } catch (e) {
       setBusy(false)
+      if (sub) { setErr(errMsg(e)); return }
       onClose()
       toastErrAfterSheet(errMsg(e))
       return
@@ -148,7 +152,7 @@ export function NewTaskSheet({
 
     /* Fichiers : un refus (type, taille, réseau) ne perd pas la tâche, déjà créée. */
     const problems: string[] = []
-    if (!sub && files.length) {
+    if (files.length) {
       try {
         const info = await api<TaskAttachmentList>('GET', '/tasks/' + id + '/attachments')
         for (const it of files) {
@@ -166,11 +170,22 @@ export function NewTaskSheet({
       } catch (e) { problems.push(errMsg(e)) }
     }
 
+    if (!thenClose) {
+      // On reste dans la feuille pour la sous-tâche suivante : la liste ci-dessus montre celle qui vient d'être créée.
+      setF(blank(myTypes[0] ?? '', presetStatus, presetAssignee))
+      setFiles([])
+      setPickErr(problems[0] ?? null)
+      setBusy(false)
+      onCreated()
+      return
+    }
     onClose()
     toastAfterSheet(t('qt.created'))
     if (problems.length) toastErrAfterSheet(problems[0])
     onCreated()
   }
+
+  const finish = () => { if (f.title.trim()) create(true); else onClose() }
 
   const statusOpts: SelectOption[] = statuses
     .filter((x) => x.key !== 'transferred')
@@ -197,47 +212,48 @@ export function NewTaskSheet({
       actions={
         <>
           <Pressable
-            onPress={onClose}
+            onPress={sub ? finish : onClose}
             disabled={busy}
             accessibilityRole="button"
             style={[s.btn, { borderColor: pv.line2, opacity: busy ? 0.5 : 1 }]}
           >
-            <Text style={[s.btnTxt, { color: pv.text }]}>{t('action.cancel')}</Text>
+            <Text style={[s.btnTxt, { color: pv.text }]}>{sub ? t('pd.finish') : t('action.cancel')}</Text>
           </Pressable>
           <Pressable
-            onPress={create}
+            onPress={() => create()}
             disabled={busy}
             accessibilityRole="button"
             accessibilityState={{ busy }}
             style={[s.btn, s.btnAcc, { backgroundColor: pv.acc, borderColor: pv.acc, shadowColor: pv.accShadow, opacity: busy ? 0.6 : 1 }]}
           >
-            <Text style={[s.btnTxt, { color: pv.onAcc }]}>{busy ? (files.length ? t('pv.filesUp') : t('common.loading')) : t('pv.create')}</Text>
+            <Text style={[s.btnTxt, { color: pv.onAcc }]}>{busy ? (files.length ? t('pv.filesUp') : t('common.loading')) : sub ? t('action.save') : t('pv.create')}</Text>
           </Pressable>
         </>
       }
     >
+      {sub && (
+        <View style={[s.parent, { backgroundColor: pv.raised, borderColor: pv.line }]}>
+          <Text style={{ color: pv.muted, fontSize: 12, fontWeight: '700' }}>{t('pd.mainTask')}</Text>
+          <Text style={{ color: pv.text, fontSize: 15, fontWeight: '700' }}>{parentTitle}</Text>
+          {siblings.map((x) => (
+            <Text key={x.id} numberOfLines={1} style={{ color: pv.muted, fontSize: 13.5, fontWeight: '600' }}>
+              • {x.title} — {p.members.find((m) => m.id === x.assigneeId)?.name.split(' ')[0] ?? t('pd.toTakeCap')}
+            </Text>
+          ))}
+        </View>
+      )}
+
       <MicField
         label={sub ? t('pd.newSub') : t('pv.title')}
         value={f.title}
         onChangeText={(v) => { setF({ ...f, title: v }); setErr(null) }}
         placeholder={sub ? t('pd.newSub') : t('pv.titlePh')}
         error={err}
-        hint={sub && parentTitle ? `${t('td.subs')} · ${parentTitle}` : undefined}
         returnKeyType="done"
-        onSubmitEditing={create}
+        onSubmitEditing={() => create()}
       />
 
-      {sub && (
-        <SelectBox
-          label={t('td.assignee')}
-          value={f.assigneeId}
-          options={assigneeOpts}
-          onChange={(v) => setF({ ...f, assigneeId: v })}
-        />
-      )}
-
-      {!sub && (
-        <>
+      <>
           <MicTextArea
             label={t('pv.desc')}
             value={f.desc}
@@ -326,8 +342,7 @@ export function NewTaskSheet({
             onPress={() => setF({ ...f, transferable: !f.transferable })}
             style={s.check}
           />
-        </>
-      )}
+      </>
     </Sheet>
   )
 }
@@ -348,6 +363,7 @@ function DzBtn({ icon, label, onPress }: { icon: string; label: string; onPress:
 }
 
 const s = StyleSheet.create({
+  parent: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4, marginBottom: 12 },
   fld: { marginBottom: 20 },
   lbl: { fontSize: 13.5, fontWeight: '700', marginBottom: 8 },
   err: { fontSize: 13.5, fontWeight: '600', marginTop: 6 },

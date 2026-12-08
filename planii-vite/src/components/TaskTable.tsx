@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import type { Task, TaskStatus, User } from '@/lib/types'
 import { prioMeta } from '@/lib/priority'
 import { formatDue, isOverdue } from '@/lib/dates'
@@ -10,7 +10,7 @@ export type TableGroup = { status: TaskStatus; tasks: Task[] }
 
 /** Vue Tableau : une carte par statut (les statuts vides sont masqués), lignes aérées, carte sur mobile. */
 export function TaskTable({
-  groups, empties, me, closed, memberName, subsOf,
+  groups, empties, me, closed, memberName, subsOf, parentOf, focusId, onGoParent,
   onToggle, onOpen, onStatus, onPrio, onMenu, canMenu, onAdd, onShowEmpty,
 }: {
   groups: TableGroup[]
@@ -19,6 +19,9 @@ export function TaskTable({
   closed: boolean
   memberName: (id: string | null) => string
   subsOf: (id: string) => Task[]
+  parentOf: (t: Task) => Task | null
+  focusId: string | null
+  onGoParent: (t: Task) => void
   onToggle: (t: Task) => void
   onOpen: (t: Task) => void
   onStatus: (t: Task) => void
@@ -30,6 +33,11 @@ export function TaskTable({
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ done: true })
   const [openSubs, setOpenSubs] = useState<Record<string, boolean>>({})
+  // Un lien vers une tâche d'un groupe replié le déplie.
+  useEffect(() => {
+    const g = focusId && groups.find((x) => x.tasks.some((t) => t.id === focusId))
+    if (g) setCollapsed((c) => ({ ...c, [g.status.key]: false }))
+  }, [focusId, groups])
 
   const row = (t: Task, st: TaskStatus, isSub: boolean) => {
     const pm = prioMeta(t.priority)
@@ -39,7 +47,7 @@ export function TaskTable({
     const files = t.attachmentCount || 0
     const style = { '--s': st.color } as CSSProperties
     return (
-      <div key={t.id} style={style}
+      <div key={t.id} data-task={t.id} style={style}
         className={'pv-row' + (isSub ? ' sub' : '') + (t.done ? ' done' : '')}
         onClick={(e) => { if (!(e.target as HTMLElement).closest('button,a,input,select,textarea,label')) onOpen(t) }}>
         <span className="pv-cell c-box">
@@ -51,9 +59,14 @@ export function TaskTable({
         </span>
         <span className="pv-cell c-title">
           <span className="pv-ttl">
-            <button type="button" aria-haspopup="dialog" onClick={() => onOpen(t)} title={tt('pd.mEdit')}>
+            <button type="button" aria-haspopup="dialog" onClick={() => onOpen(t)}>
               <span className="t"><span>{t.title}</span></span>
             </button>
+            {!isSub && parentOf(t) && (
+              <button type="button" className="pv-plink" onClick={() => onGoParent(parentOf(t)!)} title={tt('pd.mainTask')}>
+                <span aria-hidden="true">↳</span><span>{parentOf(t)!.title}</span>
+              </button>
+            )}
             <small>
               {t.type ? trTerm(t.type) : tt('vw.none')}
               {!!t.commentCount && <span className="pv-msgs"><Ic name="message" s={15} />{t.commentCount}</span>}

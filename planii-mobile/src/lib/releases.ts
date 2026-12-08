@@ -20,6 +20,24 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.12.6', date: '2026-12-08',
+    title: { fr: 'Consulter une tâche sans la modifier', en: 'View a task without editing it' },
+    items: [
+      c('Un clic sur une tâche l’ouvre en lecture seule (les commentaires restent possibles). Pour la modifier : menu ⋯ puis « Modifier la tâche ».', 'Clicking a task opens it read-only (you can still comment). To edit it: ⋯ menu, then “Edit task”.'),
+      c('Le lien « ↳ tâche principale » d’une sous-tâche amène directement à la tâche principale, chez son responsable, et la met en évidence.', 'A subtask’s “↳ main task” link now takes you straight to the main task, under its assignee, and highlights it.'),
+    ],
+  },
+  {
+    version: '1.12.5', date: '2026-12-08',
+    title: { fr: 'Sous-tâches complètes et liées à la tâche principale', en: 'Full subtasks, linked to the main task' },
+    items: [
+      c('Une sous-tâche s’ajoute dans une fenêtre complète, comme une tâche (responsable, échéance, priorité, fichiers…). « Enregistrer » permet d’en ajouter une autre, « Terminer » ferme.', 'A subtask is added in a full window, like a task (assignee, due date, priority, files…). “Save” lets you add another one, “Done” closes.'),
+      a('Une sous-tâche confiée à une autre personne apparaît aussi chez elle (colonnes, grille et filtre par personne), avec un lien vers la tâche principale.', 'A subtask given to someone else also shows up for them (columns, grid and person filter), with a link to the main task.', 'web'),
+      a('Une sous-tâche confiée à une autre personne apparaît aussi quand on filtre sur elle, avec un lien vers la tâche principale.', 'A subtask given to someone else also shows up when you filter on them, with a link to the main task.', 'mobile'),
+      a('La fiche d’une tâche liste ses sous-tâches et permet de passer de l’une à l’autre.', 'A task’s window lists its subtasks and lets you jump between them.'),
+    ],
+  },
+  {
     version: '1.12.4', date: '2026-12-08',
     title: { fr: 'Un responsable pour chaque sous-tâche', en: 'An assignee for every subtask' },
     items: [

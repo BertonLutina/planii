@@ -62,6 +62,7 @@ function Accueil() {
   const [menuFor, setMenuFor] = useState<MyTask | null>(null)
   /** Tâche ouverte dans la feuille de détail. */
   const [detail, setDetail] = useState<MyTask | null>(null)
+  const [editDetail, setEditDetail] = useState(false)
   /* Gardée après la fermeture : la modale doit rester montée pour s'animer. */
   const heldDetail = useRef<MyTask | null>(null)
   if (detail) heldDetail.current = detail
@@ -220,7 +221,10 @@ function Accueil() {
       {!!shownDetail && !!me && (
         <TaskSheet
           open={!!detail}
-          onClose={() => setDetail(null)}
+          onClose={() => { setDetail(null); setEditDetail(false) }}
+          edit={editDetail}
+          onActions={() => setEditDetail(true)}
+          actionsLabel={t('pd.mEdit')}
           task={shownDetail.t}
           p={shownDetail.p}
           me={me}
@@ -228,7 +232,7 @@ function Accueil() {
           onSaved={home.reload}
           onOpenProject={() => {
             const id = shownDetail.p.id
-            setDetail(null)
+            setDetail(null); setEditDetail(false)
             setTimeout(() => openProject(id), 340)
           }}
         />

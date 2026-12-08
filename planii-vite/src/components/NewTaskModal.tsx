@@ -3,7 +3,7 @@ import { api, apiUploadProgress } from '@/lib/api'
 import { toast, toastErr } from '@/lib/ui'
 import { PRIORITIES } from '@/lib/priority'
 import { t as tt, trTerm } from '@/lib/i18n'
-import type { Project, TaskAttachmentList, TaskStatus, User } from '@/lib/types'
+import type { Project, Task, TaskAttachmentList, TaskStatus, User } from '@/lib/types'
 import { PvDialog } from './PvDialog'
 import { Ic } from './Icon'
 
@@ -15,16 +15,22 @@ interface Picked { key: string; file: File; url: string | null; pct: number }
 /**
  * Fenêtre « Nouvelle tâche » : titre, description, photos et fichiers, puis les propriétés.
  * Les fichiers sont envoyés juste après la création (la tâche doit exister pour les recevoir).
+ *
+ * Avec `parent`, c'est une sous-tâche : « Enregistrer » garde la fenêtre ouverte pour en ajouter une autre,
+ * « Terminer » enregistre la saisie en cours s'il y en a une, puis ferme.
  */
-export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssignee, onClose, onCreated }: {
+export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssignee, parent, subs = [], onClose, onCreated, onAdded }: {
   p: Project; me: User; types: string[]; statuses: TaskStatus[]
   presetStatus?: string; presetAssignee?: string
-  onClose: () => void; onCreated: () => void
+  /** Tâche principale : la fenêtre ajoute alors des sous-tâches, une par une. */
+  parent?: Task | null; subs?: Task[]
+  onClose: () => void; onCreated: () => void; onAdded?: () => void
 }) {
-  const [f, setF] = useState({
+  const blank = () => ({
     title: '', desc: '', type: types[0] || '', assigneeId: presetAssignee ?? '', due: '', est: '',
     priority: 6, statusKey: presetStatus && presetStatus !== 'transferred' ? presetStatus : 'todo', transferable: false,
   })
+  const [f, setF] = useState(blank)
   const [files, setFiles] = useState<Picked[]>([])
   const [titleErr, setTitleErr] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -43,7 +49,8 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
     setFiles((l) => [...l, ...next])
   }
 
-  async function submit() {
+  async function submit(thenClose = false) {
+    if (busy) return
     if (!f.title.trim()) { setTitleErr(true); titleRef.current?.focus(); return }
     setBusy(true)
     let id = ''
@@ -53,6 +60,7 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
         assigneeId: f.assigneeId || null, due: f.due || null, estHours: f.est || null,
         priority: f.priority, transferable: f.transferable,
         statusKey: f.statusKey !== 'todo' ? f.statusKey : undefined,
+        parentId: parent?.id,
       })
       id = r.task.id
     } catch (e: any) { toastErr(e.message); setBusy(false); return }
@@ -72,22 +80,43 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
       } catch (e: any) { toastErr(e.message) }
     }
     toast(tt('qt.created'))
-    onCreated()
+    if (!parent || thenClose) { onCreated(); return }
+    onAdded?.()
+    setF(blank())
+    setFiles([])
+    setBusy(false)
+    titleRef.current?.focus()
   }
+
+  const finish = () => { if (f.title.trim()) submit(true); else onClose() }
 
   const statusOpts = statuses.filter((s) => s.key !== 'transferred')
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }))
 
   return (
     <PvDialog
-      title={tt('qt.title')}
+      title={parent ? tt('pd.mSub') : tt('qt.title')}
       onClose={onClose}
-      onSubmit={submit}
-      footer={<>
+      onSubmit={() => submit()}
+      footer={parent ? <>
+        <button type="button" className="pv-btn ghost" disabled={busy} onClick={finish}>{tt('pd.finish')}</button>
+        <button type="submit" className="pv-btn acc" disabled={busy}>{busy ? tt('common.loading') : tt('action.save')}</button>
+      </> : <>
         <button type="button" className="pv-btn ghost" onClick={onClose}>{tt('action.cancel')}</button>
         <button type="submit" className="pv-btn acc" disabled={busy}>{busy ? tt('common.loading') : tt('pv.create')}</button>
       </>}
     >
+      {parent && (
+        <div className="pv-parent">
+          <small>{tt('pd.mainTask')}</small>
+          <b>{parent.title}</b>
+          {subs.length > 0 && (
+            <ul aria-label={tt('td.subs')}>
+              {subs.map((x) => <li key={x.id}><span>{x.title}</span><small>{p.members.find((m) => m.id === x.assigneeId)?.name.split(' ')[0] ?? tt('pd.toTakeCap')}</small></li>)}
+            </ul>
+          )}
+        </div>
+      )}
       <div className="pv-fld">
         <label htmlFor="nt-title">{tt('pv.title')}</label>
         <input id="nt-title" ref={titleRef} type="text" autoComplete="off" autoFocus value={f.title}

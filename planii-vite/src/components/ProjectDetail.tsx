@@ -75,7 +75,8 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
   const load = useCallback(async () => {
     try {
       const { project } = await api<{ project: Project }>('GET', '/projects/' + id)
-      setP({ ...project, tasks: [] })
+      // Les tâches déjà affichées restent en place jusqu'à l'arrivée des nouvelles : les fenêtres ouvertes ne sautent pas.
+      setP((prev) => ({ ...project, tasks: prev && prev.id === project.id ? prev.tasks : [] }))
       setErr(null)
       await loadTasks(1, true)
     } catch (e: any) { setErr(e.message) }
@@ -275,13 +276,26 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const [voice, setVoice] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [viewId, setViewId] = useState<string | null>(null)
+  /** Tâche principale vers laquelle un lien « ↳ » vient d'amener : on la fait défiler et clignoter. */
+  const [focusId, setFocusId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!focusId) return
+    let el: Element | null = null
+    const timer = window.setTimeout(() => {
+      const owner = p.tasks.find((x) => x.id === focusId)?.assigneeId || 'none'
+      el = document.querySelector(`[data-owner="${owner}"] [data-task="${focusId}"]`) || document.querySelector(`[data-task="${focusId}"]`)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el?.classList.add('pv-flash')
+    }, 60)
+    const done = window.setTimeout(() => setFocusId(null), 2400)
+    return () => { window.clearTimeout(timer); window.clearTimeout(done); el?.classList.remove('pv-flash') }
+  }, [focusId])
   const [menuId, setMenuId] = useState<string | null>(null)
   const [prioId, setPrioId] = useState<string | null>(null)
   const [transferId, setTransferId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [addSubFor, setAddSubFor] = useState<string | null>(null)
-  const [subTitle, setSubTitle] = useState('')
-  const [subWho, setSubWho] = useState('')
   const [sortMode, setSortMode] = useState<TaskSort>('priority')
   const [sortDir, setSortDir] = useState<Dir>('asc')
   const [dragId, setDragId] = useState<string | null>(null)
@@ -322,17 +336,6 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const closed = p.status === 'done'
   const manageAll = canManage(p.my_role)
 
-  const subWhoSelect = (
-    <select className="sub-who" aria-label={tt('td.assignee')} value={subWho} onChange={(e) => setSubWho(e.target.value)}>
-      <option value="">{tt('pd.toTakeCap')}</option>
-      {p.members.map((m) => <option key={m.id} value={m.id}>{m.name.split(' ')[0]}</option>)}
-    </select>
-  )
-  async function addSub(parentId: string) {
-    if (!subTitle.trim()) return
-    try { await api('POST', '/projects/' + p.id + '/tasks', { title: subTitle.trim(), parentId, priority: 6, assigneeId: subWho || null }); setSubTitle(''); setSubWho(''); setAddSubFor(null); reload() }
-    catch (e: any) { toastErr(e.message) }
-  }
   async function toggle(t: Task) { try { await api('PATCH', '/tasks/' + t.id, { done: !t.done }); if (!t.done) toast(tt('pd.taskDone')); reload() } catch (e: any) { toastErr(e.message) } }
   async function claim(t: Task) { try { await api('POST', '/tasks/' + t.id + '/claim', {}); toast(tt('pd.taskClaimed')); reload() } catch (e: any) { toastErr(e.message) } }
   async function del(t: Task) { try { await api('DELETE', '/tasks/' + t.id); setDeleteId(null); toast(tt('pd.taskDeleted')); reload() } catch (e: any) { toastErr(e.message) } }
@@ -375,6 +378,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const overdue = p.tasks.filter((t) => isOverdue(t))
   const cmp = taskComparator(sortMode, sortDir)
   const q = search.trim().toLowerCase()
+  const taskById = (id: string | null) => (id ? p.tasks.find((t) => t.id === id) || null : null)
   const subsOf = (id: string) => p.tasks.filter((s) => s.parentId === id).slice().sort(cmp)
   const matches = (t: Task) => {
     if (prioFilter !== 'all' && prio(t.priority) !== prioFilter) return false
@@ -384,7 +388,6 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
       || p.tasks.some((s) => s.parentId === t.id && s.title.toLowerCase().includes(q))
   }
   const roots = p.tasks.filter((t) => !t.parentId && matches(t)).slice().sort(cmp)
-  const taskById = (id: string | null) => (id ? p.tasks.find((t) => t.id === id) || null : null)
 
   /** Droits de l'utilisateur sur une tâche (menu ⋯, édition, déplacement…). */
   const perms = (t: Task) => {
@@ -412,13 +415,18 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
     const withNone = hasUnassigned ? [...base, { id: 'none', name: tt('pd.toTakeCap') }] : base
     return filterUser === 'all' ? withNone : withNone.filter((m) => m.id === filterUser)
   }
-  const tasksForPerson = (personId: string) => roots.filter((t) => {
+  // Une sous-tâche confiée à quelqu'un d'autre que le responsable principal apparaît aussi chez cette personne.
+  const delegated = p.tasks.filter((s) => {
+    const parent = taskById(s.parentId || null)
+    return !!parent && !!s.assigneeId && s.assigneeId !== parent.assigneeId && matches(s)
+  })
+  const tasksForPerson = (personId: string) => [...roots, ...delegated].filter((t) => {
     const direct = personId === 'none' ? !t.assigneeId : t.assigneeId === personId
     const transferVisible = personId !== 'none' && (t.transferredFrom === personId || t.transferredTo === personId)
     return direct || transferVisible
-  })
+  }).sort(cmp)
   const tasksForStatus = (personId: string, statusKey: string) => tasksForPerson(personId).filter((t) => statusOf(t) === statusKey)
-  const personTasks = roots.filter(personMatch)
+  const personTasks = filterUser === 'all' || filterUser === 'none' ? roots.filter(personMatch) : [...roots, ...delegated].filter(personMatch).sort(cmp)
 
   // --- Vue Tableau : un groupe par statut, statuts vides masqués ---
   const tGroups = statuses
@@ -436,9 +444,21 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
       .slice().sort(cmp),
   })).filter((g) => g.tasks.length > 0 || filterUser === g.id)
 
+  /** Amène vers une tâche, chez son responsable : lève les filtres qui la cacheraient et déplie sa section. */
+  function goToTask(target: Task) {
+    const owner = target.assigneeId || 'none'
+    setViewId(null)
+    if (filterUser !== 'all') setFilterUser(owner)
+    if (statusFilter !== 'all' && statusFilter !== statusOf(target)) setStatusFilter('all')
+    if (!matches(target)) { setPrioFilter('all'); setSearch(''); setOnlyLate(false) }
+    setCollapsed((c) => ({ ...c, [owner]: false }))
+    if (statusOf(target) === 'done') setDoneOpen((d) => ({ ...d, [owner]: true }))
+    setFocusId(target.id)
+  }
+
   // --- Vue Colonnes ---
   function dropOnStatus(statusKey: string) {
-    const dragged = roots.find((t) => t.id === dragId)
+    const dragged = taskById(dragId)
     if (dragged) moveTask(dragged, statusKey)
     else setDragId(null)
   }
@@ -450,12 +470,12 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
     const files = t.attachmentCount || 0
     const canDragIt = !closed
     return (
-      <article key={t.id}
+      <article key={t.id} data-task={t.id}
         className={'pv-kc' + (t.done ? ' done' : '') + (pr.over ? ' late' : '') + (dragId === t.id ? ' dragging' : '')}
         draggable={canDragIt}
         onDragStart={canDragIt ? () => setDragId(t.id) : undefined}
         onDragEnd={canDragIt ? () => setDragId(null) : undefined}
-        onClick={(e) => { if (!(e.target as HTMLElement).closest('button,a,input,select,textarea,label')) setEditId(t.id) }}>
+        onClick={(e) => { if (!(e.target as HTMLElement).closest('button,a,input,select,textarea,label')) setViewId(t.id) }}>
         <div className="pv-kc-top">
           <span className={'pv-pr p' + pm.n}><Ic name="flag" s={13} />{pm.tag}</span>
           {t.type && <small>{trTerm(t.type)}</small>}
@@ -463,7 +483,8 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
           {!pr.mine && !closed && !t.done && <Ic name="lock" s={14} className="l" />}
           {pr.hasMenu && <button type="button" className="pv-more" onClick={() => setMenuId(t.id)} aria-label={tt('pd.actions')}><Ic name="more" s={18} /></button>}
         </div>
-        <h3><button type="button" aria-haspopup="dialog" onClick={() => setEditId(t.id)} title={tt('pd.mEdit')}>{t.title}</button></h3>
+        <h3><button type="button" aria-haspopup="dialog" onClick={() => setViewId(t.id)}>{t.title}</button></h3>
+        {t.parentId && <ParentLink parent={taskById(t.parentId)} onGo={goToTask} />}
         <div className="pv-kc-foot">
           {am ? <PvAvatar name={am.name} /> : <span className="pv-none"><Ic name="hand" s={16} />{tt('pd.toTakeCap')}</span>}
           {t.due && <span className={'pv-due pv-tnum' + (pr.over ? ' late' : '')}><Ic name={pr.over ? 'alert' : 'calendar'} s={15} />{formatDue(t.due)}</span>}
@@ -472,26 +493,17 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
           {files > 0 && <span className="pv-fb" title={tt('files.title')}><Ic name="paperclip" s={15} />{files}</span>}
         </div>
         {statusOf(t) === 'transferred' && <div className="pv-kc-xfer">↪ {nameOf(t.transferredFrom)} → {nameOf(t.transferredTo)}</div>}
-        {(subs.length > 0 || addSubFor === t.id) && (
+        {subs.length > 0 && (
           <div className="pv-kc-subs">
             {subs.map((s) => (
               <div key={s.id} className={'pv-kc-sub' + (s.done ? ' done' : '')}>
                 <button type="button" className={'pv-box' + (s.done ? ' done' : '')} disabled={s.assigneeId !== me.id || closed} onClick={() => toggle(s)} aria-label={tt('home.check')}>
                   {s.done && <Ic name="check" s={12} c="#fff" strokeWidth={3} />}
                 </button>
-                <span className="st">{s.title}</span>
+                <button type="button" className="st" onClick={() => setViewId(s.id)}>{s.title}</button>
                 {s.assigneeId && <span className="who" title={memberName(s.assigneeId)}><PvAvatar name={memberName(s.assigneeId)} size="sm" /></span>}
               </div>
             ))}
-            {addSubFor === t.id && (
-              <div className="subtask-add">
-                {subWhoSelect}
-                <input autoFocus value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder={tt('pd.newSub')} onKeyDown={(e) => { if (e.key === 'Enter') addSub(t.id) }} />
-                <Mic value={subTitle} onChange={setSubTitle} />
-                <button type="button" className="pv-btn sm acc" onClick={() => addSub(t.id)}>{tt('action.add')}</button>
-                <button type="button" className="pv-btn sm ghost" onClick={() => { setAddSubFor(null); setSubTitle('') }} aria-label={tt('action.cancel')}>✕</button>
-              </div>
-            )}
           </div>
         )}
       </article>
@@ -507,7 +519,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
           const mineTasks = tasksForPerson(u.id)
           const isCol = !!collapsed[u.id] && secs.length > 1
           return (
-            <section key={u.id}>
+            <section key={u.id} data-owner={u.id}>
               {secs.length > 1 && (
                 <button type="button" className={'pv-gtitle pv-gbtn' + (isCol ? ' collapsed' : '')} aria-expanded={!isCol}
                   onClick={() => setCollapsed((c) => ({ ...c, [u.id]: !c[u.id] }))}>
@@ -563,7 +575,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
 
   // --- Fenêtres communes à toutes les vues ---
   const mt = taskById(menuId), trT = taskById(transferId), dt = taskById(deleteId)
-  const pt = taskById(prioId), stT = taskById(statusId), et = taskById(editId)
+  const pt = taskById(prioId), stT = taskById(statusId), et = taskById(editId), vt = taskById(viewId)
   const sortLabel: Record<TaskSort, string> = { priority: tt('td.priority'), due: tt('td.due'), title: tt('projects.sortTitle'), manual: tt('projects.sortManual') }
   const filterLabel = [
     statusFilter === 'all' ? '' : trTerm(statuses.find((s) => s.key === statusFilter)?.label || ''),
@@ -674,8 +686,9 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
       )}
       {p.tasks.length > 0 && effView === 'table' && (
         <TaskTable
-          groups={tGroups} empties={tEmpties} me={me} closed={closed} memberName={memberName} subsOf={subsOf}
-          onToggle={toggle} onOpen={(t) => setEditId(t.id)} onStatus={(t) => setStatusId(t.id)} onPrio={(t) => setPrioId(t.id)}
+          groups={tGroups} empties={tEmpties} me={me} closed={closed} memberName={memberName} subsOf={subsOf} parentOf={(t) => taskById(t.parentId || null)}
+          focusId={focusId} onGoParent={goToTask}
+          onToggle={toggle} onOpen={(t) => setViewId(t.id)} onStatus={(t) => setStatusId(t.id)} onPrio={(t) => setPrioId(t.id)}
           onMenu={closed ? null : (t) => setMenuId(t.id)} canMenu={(t) => perms(t).hasMenu}
           onAdd={(k) => setNewOpen(presetFor(k))} onShowEmpty={(k) => setShownEmpty((s) => ({ ...s, [k]: true }))}
         />
@@ -683,25 +696,20 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
       {p.tasks.length > 0 && effView === 'grid' && (
         <TaskGrid
           groups={gridGroups()} statuses={statuses} statusOf={statusOf} me={me} closed={closed}
-          memberName={memberName} subsOf={subsOf}
-          onToggle={toggle} onStatus={(t) => setStatusId(t.id)} onPrio={(t) => setPrioId(t.id)} onEdit={(t) => setEditId(t.id)}
+          memberName={memberName} subsOf={subsOf} parentOf={(t) => taskById(t.parentId || null)}
+          onToggle={toggle} onStatus={(t) => setStatusId(t.id)} onPrio={(t) => setPrioId(t.id)} onOpen={(t) => setViewId(t.id)} onGoParent={goToTask}
         />
       )}
       {p.tasks.length > 0 && effView === 'columns' && renderBoard()}
-      {addSubFor && effView !== 'columns' && (
-        <PvDialog
-          title={tt('pd.mSub')}
+      {addSubFor && taskById(addSubFor) && (
+        <NewTaskModal
+          key={addSubFor}
+          p={p} me={me} types={myTypes} statuses={statuses}
+          parent={taskById(addSubFor)} subs={subsOf(addSubFor)}
           onClose={() => setAddSubFor(null)}
-          footer={<>
-            <button type="button" className="pv-btn ghost" onClick={() => setAddSubFor(null)}>{tt('action.cancel')}</button>
-            <button type="button" className="pv-btn acc" onClick={() => addSub(addSubFor)}>{tt('action.add')}</button>
-          </>}
-        >
-          <div className="pv-fld"><label htmlFor="sub-title">{tt('pv.title')}</label>
-            <input id="sub-title" type="text" autoFocus autoComplete="off" value={subTitle} placeholder={tt('pd.newSub')}
-              onChange={(e) => setSubTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addSub(addSubFor) }} /></div>
-          <div className="pv-fld"><label>{tt('td.assignee')}</label>{subWhoSelect}</div>
-        </PvDialog>
+          onAdded={reload}
+          onCreated={() => { setAddSubFor(null); reload() }}
+        />
       )}
 
       {hasMore && loadMore && (
@@ -737,7 +745,7 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
         return (
           <Modal title={mt.title} onClose={() => setMenuId(null)}>
             {(pr.canEditMeta || pr.canLogHours) && <button className="mact" onClick={() => { setMenuId(null); setEditId(mt.id) }}><span className="mi"><Ic name="edit" s={17} /></span>{tt('pd.mEdit')}</button>}
-            {!isSub && !closed && <button className="mact" onClick={() => { setMenuId(null); setSubTitle(''); setSubWho(''); setAddSubFor(mt.id) }}><span className="mi"><Ic name="plus" s={17} /></span>{tt('pd.mSub')}</button>}
+            {!isSub && !closed && <button className="mact" onClick={() => { setMenuId(null); setAddSubFor(mt.id) }}><span className="mi"><Ic name="plus" s={17} /></span>{tt('pd.mSub')}</button>}
             {pr.canMove && !isSub && statuses.filter((s) => s.key !== statusOf(mt) && (s.key !== 'transferred' || mt.transferable)).map((s) => (
               <button key={s.key} className="mact" onClick={() => { setMenuId(null); moveTask(mt, s.key) }}><span className="mi"><i className="mact-dot" style={{ background: s.color }} /></span>{tt('pd.mMoveTo', { s: trTerm(s.label) })}</button>
             ))}
@@ -783,10 +791,21 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
           ))}
         </Modal>
       )}
+      {vt && (
+        <ViewTask
+          key={vt.id}
+          p={p} t={vt} statusLabel={trTerm(statuses.find((x) => x.key === statusOf(vt))?.label || '')}
+          parent={taskById(vt.parentId || null)} subs={vt.parentId ? [] : subsOf(vt.id)}
+          onOpen={setViewId} onGoParent={goToTask}
+          onActions={!closed && perms(vt).hasMenu ? () => { setViewId(null); setMenuId(vt.id) } : undefined}
+          onClose={() => setViewId(null)}
+        />
+      )}
       {et && (() => {
         const pr = perms(et)
         return (
           <EditTask
+            key={et.id}
             p={p} t={et} types={myTypes}
             canEditMeta={pr.canEditMeta} canLogHours={pr.canLogHours}
             onClose={() => setEditId(null)}
@@ -1308,6 +1327,68 @@ function EditProject({ p, onClose, onSaved }: { p: Project; onClose: () => void;
         <button className="btn ghost" onClick={onClose}>{tt('action.cancel')}</button>
       </div>
     </Modal>
+  )
+}
+
+function ParentLink({ parent, onGo }: { parent: Task | null; onGo: (t: Task) => void }) {
+  if (!parent) return null
+  return (
+    <button type="button" className="pv-plink" onClick={() => onGo(parent)} title={tt('pd.mainTask')}>
+      <span aria-hidden="true">↳</span><span>{parent.title}</span>
+    </button>
+  )
+}
+
+/** Consultation d'une tâche, sans rien modifier. La modification passe par le menu ⋯ ; les commentaires restent ouverts. */
+function ViewTask({ p, t, statusLabel, parent, subs, onOpen, onGoParent, onActions, onClose }: {
+  p: Project; t: Task; statusLabel: string; parent: Task | null; subs: Task[]
+  onOpen: (id: string) => void; onGoParent: (t: Task) => void; onActions?: () => void; onClose: () => void
+}) {
+  const nameOf = (id?: string | null) => p.members.find((m) => m.id === id)?.name
+  const who = nameOf(t.assigneeId)
+  const over = isOverdue(t)
+  const rows: [string, string][] = [
+    [tt('td.assignee'), who || tt('pd.toTakeCap')],
+    [tt('meet.status'), statusLabel],
+    [tt('td.priority'), 'P' + prio(t.priority)],
+    [tt('qt.type'), t.type ? trTerm(t.type) : tt('vw.none')],
+    [tt('td.due'), t.due ? formatDue(t.due) : '—'],
+    [tt('td.hours'), `${t.spentHours ?? 0}h ${tt('td.spent')}${t.estHours != null ? ` · ~${t.estHours}h ${tt('td.est')}` : ''}`],
+  ]
+  return (
+    <PvDialog
+      title={t.title}
+      onClose={onClose}
+      footer={<>
+        {onActions && <button type="button" className="pv-btn ghost sq" onClick={onActions} aria-label={tt('pd.actions')} title={tt('pd.actions')}><Ic name="more" s={18} /></button>}
+        <span className="pv-sp" />
+        <button type="button" className="pv-btn" onClick={onClose}>{tt('action.close')}</button>
+      </>}
+    >
+      <ParentLink parent={parent} onGo={onGoParent} />
+      {t.description && <p className="pv-vdesc">{t.description}</p>}
+      <dl className="pv-vgrid">
+        {rows.map(([k, v], i) => <div key={k}><dt>{k}</dt><dd className={i === 4 && over ? 'late' : undefined}>{v}</dd></div>)}
+      </dl>
+      {t.transferable && <div className="pv-vnote"><Ic name="check" s={14} />{tt('meet.transferable')}</div>}
+      {subs.length > 0 && (
+        <div className="pv-fld">
+          <span className="lbl">{tt('td.subs')} · {subs.filter((x) => x.done).length}/{subs.length}</span>
+          {subs.map((x) => {
+            const name = nameOf(x.assigneeId)
+            return (
+              <button type="button" key={x.id} className={'pv-sublink' + (x.done ? ' done' : '')} onClick={() => onOpen(x.id)}>
+                <span className="st">{x.title}</span>
+                {name ? <PvAvatar name={name} size="sm" /> : <small>{tt('pd.toTakeCap')}</small>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <TaskFiles task={t} projectClosed />
+      <TaskComments task={t} projectClosed={p.status === 'done'} />
+      <TaskTimeline taskId={t.id} />
+    </PvDialog>
   )
 }
 

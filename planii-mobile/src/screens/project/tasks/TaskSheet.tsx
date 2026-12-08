@@ -39,6 +39,14 @@ import { TaskHistory } from './TaskHistory'
 type Pane = 'task' | 'files' | 'comments' | 'history'
 
 export interface TaskSheetProps {
+  /** Passer à la tâche principale ou à une sous-tâche sans fermer la fiche. */
+  onOpenTask?: (t: Task) => void
+  /** Faux (défaut) : consultation seule. La modification passe par le menu ⋯. */
+  edit?: boolean
+  onActions?: (t: Task) => void
+  actionsLabel?: string
+  /** Lien « ↳ » : amène vers la tâche principale dans la liste, sans ouvrir de formulaire. */
+  onGoParent?: (t: Task) => void
   open: boolean
   onClose: () => void
   task: Task | null
@@ -81,7 +89,7 @@ const draftOf = (x: Task): Draft => ({
 
 const num = (v: string): number | null => (v.trim() === '' ? null : Number(v.replace(',', '.')))
 
-export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpenProject }: TaskSheetProps) {
+export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpenProject, onOpenTask, edit = false, onActions, actionsLabel, onGoParent }: TaskSheetProps) {
   const { c } = useTheme()
   useI18n()
   /* Hauteur ferme : `Sheet` plafonne à 90 % de l'écran, en-tête et pied
@@ -171,14 +179,21 @@ export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpe
 
   /* Le pied d'actions ne porte « Enregistrer » que sur l'onglet du formulaire :
      un bouton principal par vue. */
-  const actions = pane === 'task' && canEdit
+  const actions = edit && pane === 'task' && canEdit
     ? (
       <>
         <Button label={t('action.save')} variant="primary" loading={busy} onPress={save} style={s.grow} />
         <Button label={t('action.cancel')} variant="ghost" disabled={busy} onPress={onClose} style={s.grow} />
       </>
     )
-    : <Button label={t('action.close')} variant="ghost" onPress={onClose} style={s.grow} />
+    : (
+      <>
+        {!!onActions && !!task && canEdit && (
+          <Button label={actionsLabel ?? t('pd.actions')} icon="more" variant="ghost" onPress={() => onActions(task)} style={s.grow} />
+        )}
+        <Button label={t('action.close')} variant="ghost" onPress={onClose} style={s.grow} />
+      </>
+    )
 
   return (
     <Sheet
@@ -198,7 +213,7 @@ export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpe
       {!task || !f
         ? null
         : pane === 'files'
-          ? <TaskFiles taskId={task.id} closed={p.status === 'done'} />
+          ? <TaskFiles taskId={task.id} closed={!edit || p.status === 'done'} />
           : pane === 'comments'
           ? <TaskComments taskId={task.id} closed={p.status === 'done'} />
           : pane === 'history'
@@ -242,6 +257,27 @@ export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpe
                     )}
                     {task.transferable && <Tag label={t('pd.transferableTag')} icon="transfer" tone="accent" />}
                   </View>
+                  {!!onOpenTask && (() => {
+                    const parent = task.parentId ? p.tasks.find((x) => x.id === task.parentId) : undefined
+                    const subs = task.parentId ? [] : p.tasks.filter((x) => x.parentId === task.id)
+                    return (
+                      <View style={{ gap: 6, marginTop: 8 }}>
+                        {!!parent && (
+                          <Pressable onPress={() => (onGoParent ?? onOpenTask)(parent)} hitSlop={8} accessibilityRole="link">
+                            <Text style={[s.openProjectTxt, { color: c.accentOn }]}>↳ {t('pd.mainTask')} : {parent.title}</Text>
+                          </Pressable>
+                        )}
+                        {subs.length > 0 && <Text style={[s.pathTxt, { color: c.muted }]}>{t('td.subs')} · {subs.filter((x) => x.done).length}/{subs.length}</Text>}
+                        {subs.map((x) => (
+                          <Pressable key={x.id} onPress={() => onOpenTask(x)} hitSlop={6} accessibilityRole="button">
+                            <Text style={[s.openProjectTxt, { color: c.accentOn }]}>
+                              {x.done ? '✓' : '○'} {x.title} — {p.members.find((m) => m.id === x.assigneeId)?.name.split(' ')[0] ?? t('pd.toTakeCap')}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    )
+                  })()}
                   {!!onOpenProject && (
                     <Pressable
                       onPress={onOpenProject}
@@ -264,6 +300,8 @@ export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpe
                   )}
                 </View>
 
+                {edit && (
+                  <>
                 {canEdit && <View style={[s.sep, { backgroundColor: c.line }]} />}
 
                 {perms?.canEditMeta && (
@@ -372,6 +410,8 @@ export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpe
                     value={f.transferredTo}
                     onChange={(v) => setF({ ...f, transferredTo: v })}
                   />
+                )}
+                  </>
                 )}
               </ScrollView>
             )}

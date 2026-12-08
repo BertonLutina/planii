@@ -269,7 +269,7 @@ button.pv-pr{cursor:pointer}
 .pv-kc-sub{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600}
 .pv-kc-sub .pv-box{width:16px;height:16px}
 .pv-kc-sub.done .st{text-decoration:line-through;color:var(--pv-hint)}
-.pv-kc-sub .st{flex:1;min-width:0}
+.pv-kc-sub .st{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .pv-kc-sub .who{display:flex;flex:none}
 .pv-kmore{border:0;background:none;color:var(--pv-muted);font-size:14px;font-weight:700;padding:10px;border-radius:12px;cursor:pointer;font-family:inherit}
 .pv-kmore:hover{background:var(--pv-col2);color:var(--pv-text)}
@@ -421,9 +421,6 @@ button.pv-gbtn{border:0;background:none;width:100%;text-align:left;color:inherit
 .pv-bar .track i{display:block;height:100%;background:var(--pv-acc);border-radius:4px}
 .pv-bar b{font-size:14px;font-weight:800}
 .pv-kc .pv-more{flex:none}
-.pv-kc .subtask-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.pv-kc .subtask-add .sub-who{flex:1 0 100%;height:38px;border-radius:10px;border:1px solid var(--pv-line2);background:var(--pv-field);color:var(--pv-text);padding:0 10px;font-size:14px}
-.pv-kc .subtask-add input{flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid var(--pv-line2);background:var(--pv-field);color:var(--pv-text);padding:0 12px;font-size:14px}
 @media (max-width:900px){
   .pv-kc .pv-more,.pv-row .pv-more{opacity:1}
   .pv-kpi .pv-bar{display:flex}
@@ -632,3 +629,27 @@ button.pv-gbtn{border:0;background:none;width:100%;text-align:left;color:inherit
   .hp-row{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 8px}
   .hp-row .pv-dd{display:none}
 }
+
+/* Sous-tâches : lien vers la tâche principale, liste dans les fenêtres */
+.pv-plink{display:flex;align-items:center;gap:6px;max-width:100%;border:0;background:none;padding:0;color:var(--pv-accfg);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left}
+.pv-plink span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv-parent{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;background:var(--pv-accbg)}
+.pv-parent>small{font-size:12px;font-weight:700;color:var(--pv-muted)}
+.pv-parent ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pv-parent li{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;font-weight:600}
+.pv-parent li small{color:var(--pv-muted)}
+.pv-plink.tg-plink{flex:0 1 auto;min-width:0;max-width:45%}
+.pv-sublink{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 12px;border:1px solid var(--pv-line);border-radius:10px;background:none;color:var(--pv-text);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.pv-sublink .st{flex:1;min-width:0}
+.pv-sublink.done .st{text-decoration:line-through;color:var(--pv-hint)}
+.pv-ttl button.pv-plink{color:var(--pv-accfg);font-size:13px}
+
+/* Consultation d'une tâche (lecture seule) et mise en évidence après un lien « ↳ » */
+.pv-vdesc{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55;color:var(--pv-text)}
+.pv-vgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0}
+.pv-vgrid dt{font-size:12.5px;font-weight:700;color:var(--pv-muted)}
+.pv-vgrid dd{margin:3px 0 0;font-size:15px;font-weight:600;color:var(--pv-text)}
+.pv-vgrid dd.late{color:var(--danger)}
+.pv-vnote{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--pv-muted)}
+.pv-flash{animation:pv-flash 2.2s ease-out}
+@keyframes pv-flash{0%,60%{box-shadow:0 0 0 3px var(--pv-acc);background-color:var(--pv-accbg)}100%{box-shadow:0 0 0 3px transparent}}

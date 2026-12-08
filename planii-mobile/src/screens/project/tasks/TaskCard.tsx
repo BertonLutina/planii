@@ -20,6 +20,11 @@ export interface TaskCardProps {
   /** Les sous-tâches sont dépliées sous la carte. */
   open?: boolean
   onToggleSubs?: () => void
+  /** Sous-tâche affichée seule : titre de la tâche principale et lien vers elle. */
+  parentTitle?: string
+  onOpenParent?: () => void
+  /** Mise en évidence après un lien « ↳ ». */
+  flash?: boolean
   onOpen: () => void
   onCheck: () => void
   onStatus: () => void
@@ -31,10 +36,10 @@ export interface TaskCardProps {
  *  ligne 1 — case, pastille de statut, priorité, ⋯ ; ligne 2 — titre ; ligne 3 — échéance, trombone, avatar. */
 function TaskCardBase({
   task: x, p, me, statuses, sub = false, subCount = 0, subDone = 0, open = false,
-  onToggleSubs, onOpen, onCheck, onStatus, onPrio, onMenu,
+  onToggleSubs, parentTitle, onOpenParent, flash = false, onOpen, onCheck, onStatus, onPrio, onMenu,
 }: TaskCardProps) {
   const pv = usePv()
-  const perms = taskPerms(x, p, me, sub)
+  const perms = taskPerms(x, p, me, sub || !!x.parentId)
   const st = findStatus(statuses, statusOf(x))
   const files = x.attachmentCount || 0
   const hasMenu = perms.canEditMeta || perms.canLogHours || perms.canDel || perms.canPrio
@@ -50,6 +55,7 @@ function TaskCardBase({
         s.card,
         sub && s.sub,
         { backgroundColor: pv.raised, borderColor: pv.line },
+        flash && { borderColor: pv.acc, borderWidth: 2 },
       ]}
     >
       <View style={s.top}>
@@ -96,6 +102,11 @@ function TaskCardBase({
         >
           {x.title}
         </Text>
+        {!!parentTitle && (
+          <Pressable onPress={onOpenParent} hitSlop={8} accessibilityRole="link" accessibilityLabel={`${t('pd.mainTask')} : ${parentTitle}`}>
+            <Text numberOfLines={1} style={{ color: pv.accFg, fontSize: 13, fontWeight: '700' }}>↳ {parentTitle}</Text>
+          </Pressable>
+        )}
         <View style={s.small}>
           <Text style={[s.smallTxt, { color: pv.hint }]}>{x.type ? trTerm(x.type) : t('vw.none')}</Text>
           {!!x.commentCount && (

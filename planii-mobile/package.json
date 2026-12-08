@@ -1,6 +1,6 @@
 {
   "name": "planii-mobile",
-  "version": "1.12.4",
+  "version": "1.12.6",
   "main": "expo-router/entry",
   "private": true,
   "scripts": {

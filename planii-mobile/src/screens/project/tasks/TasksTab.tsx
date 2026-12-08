@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
@@ -83,6 +83,10 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
   const [statusFor, setStatusFor] = useState<Task | null>(null)
   const [transferFor, setTransferFor] = useState<Task | null>(null)
   const [detailFor, setDetailFor] = useState<Task | null>(null)
+  /** La fiche s'ouvre en consultation ; seul le menu ⋯ « Modifier » l'ouvre en écriture. */
+  const [editing, setEditing] = useState(false)
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const listRef = useRef<FlatList<Row>>(null)
   const [delFor, setDelFor] = useState<Task | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -201,12 +205,21 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
 
   /* ── Groupes (un par statut) ───────────────────────────────────────── */
 
-  const personTasks = useMemo(() => roots.filter((x) => (
-    filterUser === 'all'
-    || (filterUser === 'none'
-      ? !x.assigneeId
-      : x.assigneeId === filterUser || x.transferredFrom === filterUser || x.transferredTo === filterUser)
-  )), [roots, filterUser])
+  const personTasks = useMemo(() => {
+    const mine = (x: Task) => (
+      filterUser === 'all'
+      || (filterUser === 'none'
+        ? !x.assigneeId
+        : x.assigneeId === filterUser || x.transferredFrom === filterUser || x.transferredTo === filterUser)
+    )
+    if (filterUser === 'all' || filterUser === 'none') return roots.filter(mine)
+    // Filtré sur une personne : ses sous-tâches rattachées à la tâche de quelqu'un d'autre apparaissent aussi.
+    const delegated = p.tasks.filter((x) => {
+      const parent = x.parentId ? p.tasks.find((y) => y.id === x.parentId) : undefined
+      return !!parent && !!x.assigneeId && x.assigneeId !== parent.assigneeId && matches(x)
+    })
+    return [...roots, ...delegated].filter(mine).sort(cmp)
+  }, [roots, filterUser, p.tasks, matches, cmp])
   const statusCount = (k: string) => personTasks.filter((x) => statusOf(x) === k).length
 
   const rows = useMemo<Row[]>(() => {
@@ -239,6 +252,27 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
     if (empties.length > 0) out.push({ kind: 'empties', key: 'empties', list: empties })
     return out
   }, [statuses, statusFilter, personTasks, shownEmpty, collapsed, openSubs, subsOf, closed])
+
+  /** Amène vers la tâche principale, chez son responsable, en levant les filtres qui la cacheraient. */
+  const goToTask = (target: Task) => {
+    const key = statusOf(target)
+    setDetailFor(null)
+    if (filterUser !== 'all') setFilterUser(target.assigneeId || 'none')
+    if (statusFilter !== 'all' && statusFilter !== key) setStatusFilter('all')
+    if (!matches(target)) { setPrioFilter('all'); setSearch(''); setOnlyLate(false) }
+    setCollapsed((v) => ({ ...v, [key]: false }))
+    setFocusId(target.id)
+  }
+  useEffect(() => {
+    if (!focusId) return
+    const scroll = setTimeout(() => {
+      const index = rows.findIndex((r) => r.key === focusId)
+      if (index >= 0) listRef.current?.scrollToIndex({ index, viewPosition: 0.3, animated: true })
+    }, 350)
+    const done = setTimeout(() => setFocusId(null), 2600)
+    return () => { clearTimeout(scroll); clearTimeout(done) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId])
 
   /* ── Menus ─────────────────────────────────────────────────────────── */
 
@@ -273,7 +307,7 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
     /* Comme le web : « Modifier » n'apparaît que si on peut vraiment modifier.
        En lecture seule, la ligne reste appuyable pour ouvrir le détail. */
     if (perms.canEditMeta || perms.canLogHours) {
-      out.push({ label: t('pd.mEdit'), icon: 'edit', onPress: () => afterSheet(() => setDetailFor(x)) })
+      out.push({ label: t('pd.mEdit'), icon: 'edit', onPress: () => afterSheet(() => { setEditing(true); setDetailFor(x) }) })
     }
     if (perms.canSub) out.push({ label: t('pd.mSub'), icon: 'plus', onPress: () => afterSheet(() => setCreating({ parentId: x.id, parentTitle: x.title })) })
     if (perms.canPrio) out.push({ label: t('pd.mPrio'), icon: 'flag', onPress: () => afterSheet(() => setPrioFor(x)) })
@@ -491,8 +525,12 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
         </View>
       )
     }
+    const parent = !item.sub && item.task.parentId ? p.tasks.find((y) => y.id === item.task.parentId) : undefined
     return (
       <TaskCard
+        parentTitle={parent?.title}
+        onOpenParent={parent ? () => goToTask(parent) : undefined}
+        flash={item.task.id === focusId}
         task={item.task}
         p={p}
         me={me}
@@ -502,7 +540,7 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
         subDone={item.subDone}
         open={item.open}
         onToggleSubs={item.subCount > 0 ? () => setOpenSubs((v) => ({ ...v, [item.task.id]: !v[item.task.id] })) : undefined}
-        onOpen={() => setDetailFor(item.task)}
+        onOpen={() => { setEditing(false); setDetailFor(item.task) }}
         onCheck={() => toggleDone(item.task)}
         onStatus={() => setStatusFor(item.task)}
         onPrio={() => setPrioFor(item.task)}
@@ -516,6 +554,8 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
   return (
     <View style={s.fill}>
       <FlatList
+        ref={listRef}
+        onScrollToIndexFailed={({ index, averageItemLength }) => listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true })}
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderRow}
@@ -597,6 +637,10 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
         open={!!detailFor}
         onClose={() => setDetailFor(null)}
         task={detailFor}
+        edit={editing}
+        onOpenTask={(x) => { setEditing(false); setDetailFor(x) }}
+        onGoParent={goToTask}
+        onActions={closed ? undefined : (x) => { setDetailFor(null); afterSheet(() => setMenuFor(x)) }}
         p={p}
         me={me}
         statuses={statuses}
