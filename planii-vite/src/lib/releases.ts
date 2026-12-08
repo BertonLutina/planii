@@ -21,60 +21,60 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 export const RELEASES: Release[] = [
   {
     version: '1.12.6', date: '2026-12-08',
-    title: { fr: 'Consulter une tâche sans la modifier', en: 'View a task without editing it' },
+    title: { fr: 'Regardez une tâche sans risquer de la changer', en: 'Look at a task without changing it by mistake' },
     items: [
-      c('Un clic sur une tâche l’ouvre en lecture seule (les commentaires restent possibles). Pour la modifier : menu ⋯ puis « Modifier la tâche ».', 'Clicking a task opens it read-only (you can still comment). To edit it: ⋯ menu, then “Edit task”.'),
-      c('Le lien « ↳ tâche principale » d’une sous-tâche amène directement à la tâche principale, chez son responsable, et la met en évidence.', 'A subtask’s “↳ main task” link now takes you straight to the main task, under its assignee, and highlights it.'),
+      c('Cliquez sur une tâche pour la lire : tout est affiché, et rien ne peut être modifié par erreur. Vous pouvez toujours la commenter.', 'Click a task to read it: everything is shown and nothing can be changed by mistake. You can still comment.'),
+      c('Pour la modifier, ouvrez le menu ⋯ et choisissez « Modifier la tâche ».', 'To change it, open the ⋯ menu and choose “Edit task”.'),
+      c('Sur une sous-tâche, cliquez sur le nom de la tâche principale (↳) : Planii vous y emmène et la met en évidence.', 'On a subtask, click the main task’s name (↳): Planii takes you to it and highlights it.'),
     ],
   },
   {
     version: '1.12.5', date: '2026-12-08',
-    title: { fr: 'Sous-tâches complètes et liées à la tâche principale', en: 'Full subtasks, linked to the main task' },
+    title: { fr: 'Découpez une tâche et partagez le travail', en: 'Split a task and share the work' },
     items: [
-      c('Une sous-tâche s’ajoute dans une fenêtre complète, comme une tâche (responsable, échéance, priorité, fichiers…). « Enregistrer » permet d’en ajouter une autre, « Terminer » ferme.', 'A subtask is added in a full window, like a task (assignee, due date, priority, files…). “Save” lets you add another one, “Done” closes.'),
-      a('Une sous-tâche confiée à une autre personne apparaît aussi chez elle (colonnes, grille et filtre par personne), avec un lien vers la tâche principale.', 'A subtask given to someone else also shows up for them (columns, grid and person filter), with a link to the main task.', 'web'),
-      a('Une sous-tâche confiée à une autre personne apparaît aussi quand on filtre sur elle, avec un lien vers la tâche principale.', 'A subtask given to someone else also shows up when you filter on them, with a link to the main task.', 'mobile'),
-      a('La fiche d’une tâche liste ses sous-tâches et permet de passer de l’une à l’autre.', 'A task’s window lists its subtasks and lets you jump between them.'),
+      c('Ajouter une sous-tâche ouvre une vraie fiche : responsable, échéance, priorité, fichiers… « Enregistrer » pour passer à la suivante, « Terminer » quand vous avez fini.', 'Adding a subtask opens a full form: assignee, due date, priority, files… “Save” to move on to the next one, “Done” when you have finished.'),
+      a('Si on vous confie une sous-tâche d’une tâche menée par quelqu’un d’autre, elle apparaît aussi dans vos tâches du projet.', 'If you are given a subtask of someone else’s task, it also shows up among your tasks in the project.'),
+      a('La fiche d’une tâche montre toutes ses sous-tâches et qui s’en occupe.', 'A task shows all its subtasks and who is doing each one.'),
     ],
   },
   {
     version: '1.12.4', date: '2026-12-08',
-    title: { fr: 'Un responsable pour chaque sous-tâche', en: 'An assignee for every subtask' },
+    title: { fr: 'Qui fait quoi, dès la création', en: 'Who does what, from the start' },
     items: [
-      a('À la création d’une sous-tâche, on choisit son responsable (il reçoit le mail d’attribution). Pour travailler à plusieurs sur une tâche : une sous-tâche par personne.', 'When creating a subtask you now pick its assignee (they get the assignment email). To work on a task together: one subtask per person.'),
-      a('En vue Colonnes, chaque sous-tâche affiche l’avatar de son responsable.', 'In Columns view, each subtask shows its assignee’s avatar.', 'web'),
-      f('« Ajouter une sous-tâche » ne faisait rien en vue Tableau et Grille : une fenêtre de saisie s’ouvre maintenant.', '“Add a subtask” did nothing in Table and Grid views: an input window now opens.', 'web'),
+      a('Choisissez la personne responsable au moment de créer une sous-tâche. Pour travailler à plusieurs, créez une sous-tâche par personne.', 'Pick who is responsible when you create a subtask. To work together, create one subtask per person.'),
+      a('En vue Colonnes, la photo ou les initiales de la personne apparaissent à côté de chaque sous-tâche.', 'In Columns view, the person’s picture or initials appear next to each subtask.', 'web'),
+      f('« Ajouter une sous-tâche » fonctionne maintenant aussi en vue Tableau et Grille.', '“Add a subtask” now also works in Table and Grid views.', 'web'),
     ],
   },
   {
     version: '1.12.3', date: '2026-12-08',
-    title: { fr: 'E-mails de transfert de tâche', en: 'Task transfer emails' },
+    title: { fr: 'Des e-mails de transfert plus clairs', en: 'Clearer transfer emails' },
     items: [
-      c('Lors d’un transfert, chacun reçoit un message clair : « Vous avez transféré la tâche à … » pour la personne qui transfère, « … vous a transféré la tâche » pour celle qui la reçoit, avec une ligne « Transférée par ».', 'When a task is transferred, each person gets a clear message: “You transferred the task to …” for the sender, “… transferred the task to you” for the recipient, with a “Transferred by” line.'),
-      f('Les e-mails de transfert arrivaient en anglais en néerlandais, espagnol, portugais, italien, grec, russe et swahili : ils sont maintenant traduits.', 'Transfer emails were sent in English to Dutch, Spanish, Portuguese, Italian, Greek, Russian and Swahili users: they are now translated.'),
+      c('Quand une tâche change de mains, chacun sait ce qui s’est passé : « Vous avez transféré la tâche à… » ou « … vous a transféré la tâche ».', 'When a task changes hands, everyone knows what happened: “You transferred the task to…” or “… transferred the task to you”.'),
+      f('Ces e-mails arrivent désormais dans votre langue, et plus en anglais.', 'These emails now arrive in your language instead of English.'),
     ],
   },
   {
     version: '1.12.2', date: '2026-12-06',
-    title: { fr: 'Qui a attribué la tâche, dans les e-mails', en: 'Who assigned the task, in the emails' },
+    title: { fr: 'Sachez qui vous a confié une tâche', en: 'Know who gave you a task' },
     items: [
-      c('Les e-mails d’attribution de tâche indiquent maintenant qui a attribué la tâche : le nom figure dans la phrase et dans une ligne « Attribuée par », pour le responsable comme pour les leaders. La notification dans l’appli le mentionne aussi.', 'Task-assignment emails now say who assigned the task: the name appears in the sentence and in an “Assigned by” line, for the assignee and for the leads. The in-app notification mentions it too.'),
+      c('L’e-mail et la notification d’une nouvelle tâche indiquent le nom de la personne qui vous l’a attribuée.', 'The email and notification for a new task now name the person who assigned it to you.'),
     ],
   },
   {
     version: '1.12.1', date: '2026-11-28',
-    title: { fr: 'Date de livraison facultative et anneau de progression lisible', en: 'Optional delivery date and a readable progress ring' },
+    title: { fr: 'La date de livraison, seulement si vous en voulez une', en: 'A delivery date only if you want one' },
     items: [
-      c('La date de livraison d’un projet est un choix : un interrupteur « Avec une date de livraison » à la création et à la modification. Sans date, plus de pastille « en retard ».', 'A project’s delivery date is now a choice: a “Has a delivery date” switch when creating and editing. With no date, there is no “late” badge.'),
-      f('Le nombre de tâches terminées reste toujours à l’intérieur de l’anneau de progression, même avec des centaines de tâches.', 'The completed-tasks number now always stays inside the progress ring, even with hundreds of tasks.', 'web'),
+      c('En créant ou en modifiant un projet, activez ou non « Avec une date de livraison ». Sans date, le projet n’est jamais affiché « en retard ».', 'When creating or editing a project, switch “Has a delivery date” on or off. With no date, the project is never shown as late.'),
+      f('Le compteur de tâches terminées reste bien lisible dans le cercle, même sur les gros projets.', 'The completed-tasks counter stays readable inside the circle, even on big projects.', 'web'),
     ],
   },
   {
     version: '1.12.0', date: '2026-11-28',
-    title: { fr: 'Quitter un projet et filtrer par priorité', en: 'Leave a project and filter by priority' },
+    title: { fr: 'Quitter un projet et trier vos urgences', en: 'Leave a project and focus on what is urgent' },
     items: [
-      a('Les membres peuvent quitter un projet : « Quitter le projet » dans le menu ⋯ du projet (propriétaire excepté, qui peut le supprimer). Leurs tâches redeviennent « à prendre » et le propriétaire ou les leaders sont prévenus.', 'Members can leave a project: “Leave project” in the project’s ⋯ menu (except the owner, who can delete it instead). Their tasks go back to “to take” and the owner or leads are notified.'),
-      a('Les tâches se filtrent aussi par priorité (P1 à P6), dans le filtre du projet, en vue Tableau, Grille et Colonnes.', 'Tasks can now also be filtered by priority (P1 to P6), from the project filter, in Table, Grid and Columns views.'),
+      a('Vous pouvez quitter un projet depuis son menu ⋯. Vos tâches redeviennent « à prendre » et les responsables du projet sont prévenus. La personne qui a créé le projet peut le supprimer.', 'You can leave a project from its ⋯ menu. Your tasks become “to take” again and the project leads are told. The person who created the project can delete it instead.'),
+      a('Affichez seulement les tâches d’une priorité (P1 à P6) grâce au filtre du projet.', 'Show only the tasks of one priority (P1 to P6) with the project filter.'),
     ],
   },
   {
