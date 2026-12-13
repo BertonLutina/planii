@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { FlatList, Share, StyleSheet, Text, View } from 'react-native'
+import { renderFormScroll } from '@/components/ui/keyboard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Clipboard from 'expo-clipboard'
 import {
@@ -186,6 +187,7 @@ export function TeamTab({ p, me, reload }: TeamTabProps) {
   return (
     <View style={s.fill}>
       <FlatList
+        renderScrollComponent={renderFormScroll}
         data={p.members}
         keyExtractor={(m) => m.id}
         ListHeaderComponent={header}

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView,
+  ActivityIndicator, Linking, Pressable,
   StyleSheet, Text, TextInput, View, useWindowDimensions,
 } from 'react-native'
+import { FormScroll } from '@/components/ui/keyboard'
 import { useRouter, type Href } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Banner, Button, Ic, SelectBox, Skeleton, toast } from '@/components/ui'
@@ -179,14 +180,10 @@ function Auth({ mode, resetToken = '' }: { mode: Mode; resetToken?: string }) {
   const langLabel = langOpts.find((o) => o.value === lang)?.label ?? lang
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[s.screen, { backgroundColor: lp.bg }]}
-    >
+    <View style={[s.screen, { backgroundColor: lp.bg }]}>
       <Glow lp={lp} width={width} />
-      <ScrollView
+      <FormScroll
         contentContainerStyle={[s.body, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28 }]}
-        keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
@@ -485,8 +482,8 @@ function Auth({ mode, resetToken = '' }: { mode: Mode; resetToken?: string }) {
             </Pressable>
           </View>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   )
 }
 

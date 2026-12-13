@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Pressable, StyleSheet, Text, View, ScrollView, } from 'react-native'
+import { FormScroll } from '@/components/ui/keyboard'
 import * as DocumentPicker from 'expo-document-picker'
 import { File as FsFile } from 'expo-file-system'
 import { Banner, Button, Chip, EmptyState, Field, Ic, Sheet, SkeletonList } from '@/components/ui'
@@ -270,7 +271,7 @@ export function ImportWizard({ open, onClose, projectId, onImported }: ImportWiz
       {!!err && <Banner tone="danger" icon="alert" text={err} style={s.err} />}
 
       {step === 'source' && (
-        <ScrollView style={s.fill} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <FormScroll style={s.fill} bottomOffset={96} showsVerticalScrollIndicator={false}>
           {busy
             ? <SkeletonList count={3} itemHeight={56} />
             : (
@@ -309,7 +310,7 @@ export function ImportWizard({ open, onClose, projectId, onImported }: ImportWiz
                 </View>
               </>
             )}
-        </ScrollView>
+        </FormScroll>
       )}
 
       {step === 'sheet' && (

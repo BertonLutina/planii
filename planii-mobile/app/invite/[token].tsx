@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { FormScroll } from '@/components/ui/keyboard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { Banner, Button, Card, EmptyState, Field, Pill, Skeleton, toast, toastErr } from '@/components/ui'
@@ -68,14 +69,10 @@ export default function InviteScreen() {
   const empty = !checking && !info && !err && !raw.trim()
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[s.screen, { backgroundColor: c.bg }]}
-    >
+    <View style={[s.screen, { backgroundColor: c.bg }]}>
       <Stack.Screen options={{ title: t('proj.joinTitle') }} />
-      <ScrollView
+      <FormScroll
         contentContainerStyle={[s.body, { paddingBottom: insets.bottom + 24 }]}
-        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <Field
@@ -140,8 +137,8 @@ export default function InviteScreen() {
             />
           </Card>
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   )
 }
 

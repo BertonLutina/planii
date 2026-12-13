@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  FlatList, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar, Banner, Button, EmptyState, Ic, SkeletonList } from '@/components/ui'
@@ -139,7 +140,7 @@ export function MeetingTab({ p, me, statuses, onChanged }: MeetingTabProps) {
   const reversed = items ? [...items].reverse() : []
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.fill}>
+    <KeyboardAvoidingView behavior="padding" automaticOffset style={s.fill}>
       <View style={s.top}>
         {!!err && <Banner tone="danger" icon="alert" text={err} style={s.banner} />}
         {closed && <Banner tone="warn" icon="lock" text={t('pd.closedX')} style={s.banner} />}

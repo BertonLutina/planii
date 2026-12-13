@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { renderFormScroll } from '@/components/ui/keyboard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   ActionMenu, Button, Confirm, Ic,
@@ -554,6 +555,7 @@ export function TasksTab({ p, me, statuses, data, top }: TasksTabProps) {
   return (
     <View style={s.fill}>
       <FlatList
+        renderScrollComponent={renderFormScroll}
         ref={listRef}
         onScrollToIndexFailed={({ index, averageItemLength }) => listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true })}
         data={rows}

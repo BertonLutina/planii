@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View, ScrollView, } from 'react-native'
+import { FormScroll } from '@/components/ui/keyboard'
 import {
   Banner, Button, EmptyState, Field, Ic, Pill, PriorityFlag, resolveTone, Sheet,
 } from '@/components/ui'
@@ -277,7 +278,7 @@ export function VoiceTaskWizard({ open, onClose, p, me, onCreated }: VoiceTaskWi
 
       {!!err && <Banner tone="danger" icon="alert" text={err} style={s.err} />}
 
-      <ScrollView style={s.fill} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <FormScroll style={s.fill} bottomOffset={96} showsVerticalScrollIndicator={false}>
         {key !== 'review' ? (
           <>
             <Text style={[s.question, { color: c.text }]}>{PROMPTS[key]}</Text>
@@ -377,7 +378,7 @@ export function VoiceTaskWizard({ open, onClose, p, me, onCreated }: VoiceTaskWi
             onAction={() => setStep(0)}
           />
         )}
-      </ScrollView>
+      </FormScroll>
     </Sheet>
   )
 }

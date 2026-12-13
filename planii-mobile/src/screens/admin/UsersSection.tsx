@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { renderFormScroll } from '@/components/ui/keyboard'
 import {
   Avatar, Banner, Button, Card, Confirm, EmptyState, Field, GroupHeader, Ic, Pill,
 } from '@/components/ui'
@@ -139,6 +140,7 @@ export function UsersSection({ me, isSuper, padBottom }: UsersSectionProps) {
   return (
     <View style={s.fill}>
       <FlatList
+        renderScrollComponent={renderFormScroll}
         data={list}
         keyExtractor={(u) => u.id}
         renderItem={({ item: u }) => (

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { renderFormScroll } from '@/components/ui/keyboard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import {
@@ -244,6 +245,7 @@ function Projets() {
   } else {
     body = (
       <FlatList
+        renderScrollComponent={renderFormScroll}
         data={list}
         keyExtractor={(p) => p.id}
         keyboardShouldPersistTaps="handled"

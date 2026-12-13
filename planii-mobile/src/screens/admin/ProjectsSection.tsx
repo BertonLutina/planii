@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { renderFormScroll } from '@/components/ui/keyboard'
 import {
   Banner, Button, Card, Confirm, EmptyState, Field, GroupHeader, Ic, Pill, ProgressBar,
 } from '@/components/ui'
@@ -95,6 +96,7 @@ export function ProjectsSection({ padBottom }: { padBottom: number }) {
   return (
     <View style={s.fill}>
       <FlatList
+        renderScrollComponent={renderFormScroll}
         data={list}
         keyExtractor={(p) => p.id}
         renderItem={({ item: p }) => {

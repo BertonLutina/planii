@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import {
-  KeyboardAvoidingView, Modal as RNModal, Platform, Pressable, ScrollView,
+  Modal as RNModal, Pressable,
   StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle,
 } from 'react-native'
+import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ic } from '@/components/Icon'
 import { t } from '@/lib/i18n'
 import { usePv, useTheme } from '@/theme/ThemeProvider'
+import { FormScroll } from './keyboard'
 import { useReduceMotion } from './useReduceMotion'
 
 export interface SheetProps {
@@ -51,17 +53,23 @@ export function Sheet({
   // parent, et si celui-ci n'a pas de hauteur définie il ne résout pas — la
   // boîte s'écrase alors sur son en-tête et le corps disparaît.
   const { height: winH } = useWindowDimensions()
+  // Clavier ouvert : la feuille se cale sur la place qui reste au-dessus de lui.
+  const kbOpen = useKeyboardState((k) => k.isVisible)
+  const kbHeight = useKeyboardState((k) => k.height)
+  const room = winH - (kbOpen ? kbHeight : 0) - insets.top - 8
+  const cap = (ratio: number) => Math.min(Math.round(winH * ratio), Math.round(room))
 
   const body = scrollable
     ? (
-      <ScrollView
+      <FormScroll
         style={s.scroll}
         contentContainerStyle={[s.scrollInner, isPv && s.bodyPv, contentStyle]}
-        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        // le pied d'actions reste au-dessus du clavier : le champ doit le dépasser.
+        bottomOffset={actions ? 96 : 24}
       >
         {children}
-      </ScrollView>
+      </FormScroll>
     )
     : (
       /* `flex: 1` seulement pour la feuille basse, qui remplit l'espace laissé.
@@ -88,7 +96,7 @@ export function Sheet({
           accessibilityLabel={t('action.close')}
         />
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
           style={centered ? s.kavCenter : s.kav}
           pointerEvents="box-none"
         >
@@ -96,11 +104,11 @@ export function Sheet({
             accessibilityViewIsModal
             style={[
               centered ? s.dialog : s.sheet,
-              isPv && !centered && { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 0, borderWidth: 1, borderBottomWidth: 0, borderColor: pv.line2, maxHeight: Math.round(winH * 0.92) },
+              { maxHeight: cap(centered ? 0.78 : 0.9) },
+              isPv && !centered && { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 0, borderWidth: 1, borderBottomWidth: 0, borderColor: pv.line2, maxHeight: cap(0.92) },
               { backgroundColor: isPv ? pv.surface : c.surface },
-              centered ? { maxHeight: Math.round(winH * 0.78) } : null,
               // En bas, on dégage l'indicateur d'accueil ; centré, il n'y a rien à dégager.
-              centered ? null : { paddingBottom: insets.bottom + 12 },
+              centered ? null : { paddingBottom: (kbOpen ? 0 : insets.bottom) + 12 },
             ]}
           >
             {!centered && !isPv && <View style={[s.handle, { backgroundColor: c.lineStrong }]} />}
@@ -149,12 +157,13 @@ const s = StyleSheet.create({
   // Centré : la boîte est au milieu, avec une gouttière pour ne jamais toucher les bords.
   rootCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
   scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  kav: { justifyContent: 'flex-end' },
+  // flex : le conteneur couvre l'écran, son retrait bas remonte la feuille au-dessus du clavier.
+  kav: { flex: 1, justifyContent: 'flex-end' },
   // flex : donne au conteneur une hauteur définie, sans quoi la boîte centrée
   // n'a aucune référence verticale.
   kavCenter: { flex: 1, width: '100%', maxWidth: 420, justifyContent: 'center' },
   flex: { flex: 1 },
-  sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%', paddingTop: 8 },
+  sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, flexShrink: 1, paddingTop: 8 },
   /* Largeur pleine (plafonnée à 420) pour qu'aucun libellé ne soit tronqué ;
      hauteur plafonnée à 78 % — au-delà, le corps défile. */
   dialog: {

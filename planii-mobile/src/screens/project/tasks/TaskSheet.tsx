@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { FormScroll } from '@/components/ui/keyboard'
 import {
   Banner, Button, Field, PriorityFlag, Sheet, Tabs, type TabItem,
 } from '@/components/ui'
@@ -219,10 +220,10 @@ export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpe
           : pane === 'history'
             ? <View style={s.fill}><TaskHistory taskId={task.id} /></View>
             : (
-              <ScrollView
+              <FormScroll
                 style={s.fill}
                 contentContainerStyle={s.form}
-                keyboardShouldPersistTaps="handled"
+                bottomOffset={96}
                 showsVerticalScrollIndicator={false}
               >
                 {!!formErr && <Banner tone="warn" icon="info" text={formErr} />}
@@ -413,7 +414,7 @@ export function TaskSheet({ open, onClose, task, p, me, statuses, onSaved, onOpe
                 )}
                   </>
                 )}
-              </ScrollView>
+              </FormScroll>
             )}
     </Sheet>
   )

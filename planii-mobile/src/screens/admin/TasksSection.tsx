@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { renderFormScroll } from '@/components/ui/keyboard'
 import {
   ActionMenu, Banner, Button, Card, EmptyState, Field, GroupHeader, Ic, PriorityFlag,
   type ActionItem,
@@ -107,6 +108,7 @@ export function TasksSection({ padBottom }: { padBottom: number }) {
   return (
     <View style={s.fill}>
       <FlatList
+        renderScrollComponent={renderFormScroll}
         data={list}
         keyExtractor={(x) => x.id}
         renderItem={({ item: x }) => (

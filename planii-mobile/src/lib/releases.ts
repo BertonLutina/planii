@@ -20,6 +20,14 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.12.7', date: '2026-12-13',
+    title: { fr: 'Le clavier ne cache plus ce que vous écrivez', en: 'The keyboard no longer hides what you type' },
+    items: [
+      f('Sur téléphone, le champ dans lequel vous écrivez reste visible au-dessus du clavier, y compris les grandes zones de texte : l’écran suit votre texte au fil de la saisie.', 'On your phone, the field you are typing in stays visible above the keyboard, including large text boxes: the screen follows your text as you write.', 'mobile'),
+      f('Clavier ouvert, vous pouvez faire défiler formulaires et listes jusqu’en bas, et les boutons comme « Enregistrer » restent accessibles.', 'With the keyboard open, you can scroll forms and lists all the way down, and buttons such as “Save” stay within reach.', 'mobile'),
+    ],
+  },
+  {
     version: '1.12.6', date: '2026-12-08',
     title: { fr: 'Regardez une tâche sans risquer de la changer', en: 'Look at a task without changing it by mistake' },
     items: [
