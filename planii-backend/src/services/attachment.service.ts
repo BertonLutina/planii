@@ -178,7 +178,8 @@ export async function saveUploaded(req: Request, user: DbUser) {
   )
   await recordTaskEvent(ctx.taskId, ctx.projectId, user.id, 'attachment_added', { attachmentId: id, name })
   const targets = [...new Set([t.assignee_id, t.created_by].filter(Boolean).filter((x) => x !== user.id))]
-  for (const targetId of targets) await notify(targetId as string, 'task_attachment', `Fichier : ${t.title}`, `${user.name} a ajouté « ${name} ».`)
+  for (const targetId of targets) await notify(targetId as string, 'task_attachment', `Fichier : ${t.title}`, `${user.name} a ajouté « ${name} ».`,
+    { actorId: user.id, projectId: ctx.projectId, target: t.title, refId: id })
   await notifyProject(ctx.projectId, { type: 'project', projectId: ctx.projectId })
   return view({ id, task_id: ctx.taskId, project_id: ctx.projectId, uploader_id: user.id, uploader_name: user.name, name, mime: type.mime, size: file.size, created_at: new Date().toISOString() }, user.id, true)
 }

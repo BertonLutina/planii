@@ -594,7 +594,7 @@ function Shell({ me, onLogout, onUpdate }: { me: User; onLogout: () => void; onU
               </button>
             )}
             <HelpButton tab={tab} />
-            <span className="mobile-pill"><ThemeToggleButton /><NotifBell /></span>
+            <span className="mobile-pill"><ThemeToggleButton /><NotifBell onSettings={() => setTab('profil')} onOpenProject={(id) => setOpenId(id)} /></span>
             <Avatar name={me.name} src={mediaUrl(me.avatarUrl)} />
           </div>
         </header>

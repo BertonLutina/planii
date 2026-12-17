@@ -66,7 +66,8 @@ export async function acceptInvite(token: string, user: DbUser) {
     const owner = await UserModel.findById(p.owner_id)
     if (owner && owner.id !== user.id) {
       if (owner.email) await sendMail(owner.email, mt(owner.lang, 'joined.s', { actor: user.name, project: p.name }), { intro: mt(owner.lang, 'joined.i', { actor: user.name, email: user.email, project: p.name }), rows: rowsFor(owner.lang), ctaText: mt(owner.lang, 'cta'), ctaUrl: env.webUrl }, { key: 'joined', userId: owner.id, prefs: owner.email_notifs })
-      await notify(owner.id, 'member_joined', `${user.name} a rejoint « ${p.name} »`, `Rôle : ${inv.role}`)
+      await notify(owner.id, 'member_joined', `${user.name} a rejoint « ${p.name} »`, `Rôle : ${inv.role}`,
+        { actorId: user.id, projectId: p.id, target: p.name })
     }
   })().catch((e) => console.error('mail member_joined', (e as Error).message))
   return { project: { id: p.id }, already: false, role: inv.role }

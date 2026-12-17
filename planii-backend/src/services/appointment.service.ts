@@ -92,6 +92,7 @@ async function sendAppointmentMails({
         kind === 'created' ? 'appointment_created' : 'appointment_updated',
         subject,
         `Projet « ${project.name} » · ${slot}`,
+        { actorId: actor.id, projectId: project.id, target: project.name },
       )
     }
   }

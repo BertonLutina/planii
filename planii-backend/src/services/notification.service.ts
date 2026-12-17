@@ -63,15 +63,39 @@ export async function recordTaskEvent(
     [uid(), taskId, projectId, actorId || null, type, JSON.stringify(payload || {})])
 }
 
-export async function notify(userId: string, type: string, title: string, detail?: string) {
-  await q('INSERT INTO notifications (id,user_id,type,title,detail) VALUES ($1,$2,$3,$4,$5)',
-    [uid(), userId, type, title, detail || ''])
+/** Contexte d'une notification : auteur, projet, libellé visé et élément lié (commentaire, fichier). */
+export type NotifyContext = { actorId?: string; projectId?: string; target?: string; refId?: string }
+
+export async function notify(userId: string, type: string, title: string, detail?: string, ctx: NotifyContext = {}) {
+  await q('INSERT INTO notifications (id,user_id,type,title,detail,actor_id,project_id,target,ref_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+    [uid(), userId, type, title, detail || '', ctx.actorId || null, ctx.projectId || null, ctx.target || null, ctx.refId || null])
   notifyUser(userId, { type: 'notif' })
 }
 
 export async function listForUser(userId: string) {
-  const rows = await many('SELECT id,type,title,detail,read,created_at FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50', [userId])
-  const items = rows.map((n) => ({ id: n.id, type: n.type, title: n.title, detail: n.detail, read: n.read, at: n.created_at }))
+  /* Commentaire, fichier et projet ne sont joints que si le destinataire est toujours
+     membre : quitter un projet ferme aussi l'accès à son contenu. */
+  const rows = await many(
+    `SELECT n.id, n.type, n.title, n.detail, n.read, n.created_at, n.target,
+      a.name AS actor_name, a.avatar_url AS actor_avatar,
+      p.id AS project_id, p.name AS project_name,
+      c.body AS comment, f.id AS file_id, f.name AS file_name, f.size AS file_size
+    FROM notifications n
+    LEFT JOIN users a ON a.id=n.actor_id
+    LEFT JOIN memberships m ON m.project_id=n.project_id AND m.user_id=n.user_id
+    LEFT JOIN projects p ON p.id=m.project_id
+    LEFT JOIN task_comments c ON n.type='task_comment' AND c.id=n.ref_id AND c.project_id=m.project_id AND c.deleted_at IS NULL
+    LEFT JOIN task_attachments f ON n.type='task_attachment' AND f.id=n.ref_id AND f.project_id=m.project_id
+    WHERE n.user_id=$1 ORDER BY n.created_at DESC LIMIT 50`, [userId])
+  const items = rows.map((n) => ({
+    id: n.id, type: n.type, title: n.title, detail: n.detail, read: n.read, at: n.created_at,
+    actor: n.actor_name ? { name: n.actor_name, avatarUrl: n.actor_avatar || null } : null,
+    target: n.target || null,
+    projectId: n.project_id || null,
+    projectName: n.project_name || null,
+    comment: n.comment || null,
+    file: n.file_id ? { id: n.file_id, name: n.file_name, size: Number(n.file_size) } : null,
+  }))
   return { notifications: items, unread: items.filter((n) => !n.read).length }
 }
 

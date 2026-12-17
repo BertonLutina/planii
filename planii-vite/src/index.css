@@ -73,14 +73,6 @@ a{color:var(--accent)}
 .notif-btn:hover{background:var(--surface-2)}
 .notif-badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;
   background:var(--danger);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
-.notif-row{display:flex;gap:10px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line)}
-.notif-row:last-child{border-bottom:none}
-.notif-row.unread{background:var(--accent-bg);border-radius:10px;padding:11px 10px;border-bottom:none;margin-bottom:2px}
-.notif-ico{font-size:18px;line-height:1.3}
-.notif-body{flex:1;min-width:0}
-.notif-title{font-weight:600;font-size:14px}
-.notif-x{border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 4px;line-height:1}
-.notif-x:hover{color:var(--danger)}
 .bonus-tag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:99px;background:var(--accent-bg);color:var(--accent-on);font-weight:700;font-size:11px}
 .tag.hours{background:var(--accent-bg);color:var(--accent-on)}
 /* priorités */
@@ -803,7 +795,10 @@ body{background:var(--bg);font-weight:400}
     color:var(--on-accent);font-size:13.5px;font-weight:700;padding:9px 15px;border-radius:10px;
   }
   .newbtn svg{width:16px;height:16px}
-  .bottomnav,.fab,.only-mobile,.only-mobile-flex,.priority-legend,.mobile-pill{display:none}
+  .bottomnav,.fab,.only-mobile,.only-mobile-flex,.priority-legend{display:none}
+  /* Sur grand écran le thème est dans la barre latérale ; seule la cloche reste ici. */
+  .mobile-pill{padding:0;background:none;box-shadow:none}
+  .mobile-pill .theme-icon-btn{display:none}
   .appbar-right>.avatar{display:none}
   .shell .wrap{max-width:none;margin:0;padding:8px 0 40px}
   .score-card,.home-toolbar{display:none}

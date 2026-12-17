@@ -20,6 +20,16 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.13.0', date: '2026-12-15',
+    title: { fr: 'Des notifications claires : qui a fait quoi', en: 'Clear notifications: who did what' },
+    items: [
+      c('Chaque notification dit qui a agi et sur quoi, avec sa photo, dans votre langue.', 'Each notification says who did what, with their photo, in your language.', 'web'),
+      a('Lisez le commentaire ou téléchargez le fichier directement depuis la notification, et cliquez sur le nom pour ouvrir le projet.', 'Read the comment or download the file right from the notification, and click the name to open the project.', 'web'),
+      a('Des onglets « Tout », « Tâches » et « Projets », et un bouton pour tout marquer comme lu.', '“All”, “Tasks” and “Projects” tabs, and a button to mark everything as read.', 'web'),
+      f('Sur ordinateur, la cloche des notifications apparaît maintenant en haut de l’écran.', 'On a computer, the notification bell now shows at the top of the screen.', 'web'),
+    ],
+  },
+  {
     version: '1.12.7', date: '2026-12-13',
     title: { fr: 'Le clavier ne cache plus ce que vous écrivez', en: 'The keyboard no longer hides what you type' },
     items: [

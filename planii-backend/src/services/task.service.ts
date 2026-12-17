@@ -261,7 +261,8 @@ export async function updateTask(taskId: string, user: DbUser, body: Record<stri
     if (isTransfer) {
       await q('INSERT INTO task_transfers (id,task_id,project_id,from_user_id,to_user_id,created_by) VALUES ($1,$2,$3,$4,$5,$6)',
         [uid(), t.id, t.project_id, t.assignee_id || user.id, transferredTo, user.id])
-      if (transferredTo !== user.id) await notify(transferredTo, 'task_transferred', `Tâche transférée : ${t.title}`, `${user.name} vous a transféré une tâche.`)
+      if (transferredTo !== user.id) await notify(transferredTo, 'task_transferred', `Tâche transférée : ${t.title}`, `${user.name} vous a transféré une tâche.`,
+        { actorId: user.id, projectId: t.project_id, target: t.title })
       await sendTaskTransferMails({ project: p!, task: { id: t.id, title: t.title, priority: t.priority, due: t.due }, actor: user, toUserId: transferredTo })
     } else if (nextStatus !== (t.status_key || 'todo')) {
       const label = String((statuses.find((s) => s.key === nextStatus) || {}).label || nextStatus)
@@ -357,7 +358,8 @@ export async function remindTask(taskId: string, user: DbUser) {
     ctaText: mt(L, 'cta'),
     ctaUrl: env.webUrl,
   }, { key: 'relance', userId: assignee.id, prefs: assignee.email_notifs })
-  await notify(assignee.id, 'task_reminder', `Relance : ${t.title}`, `${user.name} vous a relancé.`)
+  await notify(assignee.id, 'task_reminder', `Relance : ${t.title}`, `${user.name} vous a relancé.`,
+    { actorId: user.id, projectId: t.project_id, target: t.title })
   await logActivity(t.project_id, user.id, 'task_reminded', `a relancé « ${t.title} »`)
   await recordTaskEvent(t.id, t.project_id, user.id, 'task_reminded', { assigneeId: assignee.id })
 }
@@ -405,7 +407,8 @@ export async function addComment(taskId: string, user: DbUser, body: string) {
   await q('INSERT INTO task_comments (id,task_id,project_id,user_id,body) VALUES ($1,$2,$3,$4,$5)', [id, t.id, t.project_id, user.id, text])
   await recordTaskEvent(t.id, t.project_id, user.id, 'comment_added', { commentId: id })
   const targets = [...new Set([t.assignee_id, t.created_by].filter(Boolean).filter((x) => x !== user.id))]
-  for (const targetId of targets) await notify(targetId as string, 'task_comment', `Commentaire : ${t.title}`, `${user.name} a commenté une tâche.`)
+  for (const targetId of targets) await notify(targetId as string, 'task_comment', `Commentaire : ${t.title}`, `${user.name} a commenté une tâche.`,
+    { actorId: user.id, projectId: t.project_id, target: t.title, refId: id })
   await notifyProject(t.project_id, { type: 'project', projectId: t.project_id })
   return { id, taskId: t.id, projectId: t.project_id, userId: user.id, userName: user.name, body: text, deleted: false, canDelete: true, at: new Date().toISOString() }
 }

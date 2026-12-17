@@ -26,7 +26,7 @@ export async function runDeadlineReminders() {
       ctaText: mt(t.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'remind', userId: t.assignee_id, prefs: t.email_notifs })
-    await notify(t.assignee_id, 'deadline', `Échéance demain : ${t.title}`, `Projet « ${t.project_name} »`)
+    await notify(t.assignee_id, 'deadline', `Échéance demain : ${t.title}`, `Projet « ${t.project_name} »`, { projectId: t.project_id, target: t.title })
     sent++
   }
   const overdue = await many(
@@ -54,7 +54,7 @@ export async function runDeadlineReminders() {
       ctaText: mt(t.assignee_lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'late', userId: t.assignee_id, prefs: t.assignee_notifs })
-    await notify(t.assignee_id, 'task_overdue', `Tâche en retard : ${t.title}`, `Projet « ${t.project_name} »`)
+    await notify(t.assignee_id, 'task_overdue', `Tâche en retard : ${t.title}`, `Projet « ${t.project_name} »`, { projectId: t.project_id, target: t.title })
     for (const manager of await UserModel.projectManagers(t.project_id)) {
       if (!manager.email || manager.id === t.assignee_id) continue
       await sendMail(manager.email, mt(manager.lang, 'lateMgr.s', { project: t.project_name }), {

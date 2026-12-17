@@ -266,7 +266,8 @@ export async function sendTaskAssignmentMails({
       ctaText: mt(assignee.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'tAssign', userId: assignee.id, prefs: assignee.email_notifs })
-    await notify(assignee.id, 'task_assigned', `Tâche attribuée : ${task.title}`, `Projet « ${project.name} » · par ${actor.name}`)
+    await notify(assignee.id, 'task_assigned', `Tâche attribuée : ${task.title}`, `Projet « ${project.name} » · par ${actor.name}`,
+      { actorId: actor.id, projectId: project.id, target: task.title })
   }
   for (const manager of await UserModel.projectManagers(project.id)) {
     if (!manager.email || manager.id === assignee.id) continue
@@ -439,7 +440,8 @@ export async function leaveProject(projectId: string, userId: string, userName: 
   await logActivity(p.id, userId, 'member_left', 'a quitté le projet')
   for (const mb of others) {
     if (mb.role === 'owner' || mb.role === 'lead') {
-      await notify(mb.user_id, 'member_left', 'Un membre a quitté le projet', `${userName} a quitté le projet « ${p.name} ».`)
+      await notify(mb.user_id, 'member_left', 'Un membre a quitté le projet', `${userName} a quitté le projet « ${p.name} ».`,
+        { actorId: userId, projectId: p.id, target: p.name })
     }
   }
   // La personne n'est plus membre : `bump` ne la joint plus, sa propre liste de projets doit quand même se rafraîchir.
@@ -475,7 +477,8 @@ export async function updateProject(projectId: string, userId: string, body: Rec
   await q(`UPDATE projects SET ${sets.join(', ')} WHERE id=$${vals.length}`, vals)
   await logActivity(p.id, userId, 'project_updated', 'a modifié le projet')
   for (const mb of await ProjectModel.findMembers(p.id)) {
-    if (mb.user_id !== userId) await notify(mb.user_id, 'project_updated', 'Projet modifié', `Le projet « ${body.name ? String(body.name).trim() : p.name} » a été mis à jour.`)
+    if (mb.user_id !== userId) await notify(mb.user_id, 'project_updated', 'Projet modifié', `Le projet « ${body.name ? String(body.name).trim() : p.name} » a été mis à jour.`,
+      { actorId: userId, projectId: p.id, target: body.name ? String(body.name).trim() : p.name })
   }
   return ProjectModel.findById(p.id)
 }
@@ -490,8 +493,8 @@ export async function deleteProject(projectId: string, userId: string, userName:
     await client.query('BEGIN')
     for (const mb of members) {
       if (mb.user_id === userId) continue
-      await client.query('INSERT INTO notifications (id,user_id,type,title,detail) VALUES ($1,$2,$3,$4,$5)',
-        [uid(), mb.user_id, 'project_deleted', 'Projet supprimé', `Le projet « ${p.name} » a été supprimé par ${userName}. Vous n'en êtes plus membre.`])
+      await client.query('INSERT INTO notifications (id,user_id,type,title,detail,actor_id,target) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+        [uid(), mb.user_id, 'project_deleted', 'Projet supprimé', `Le projet « ${p.name} » a été supprimé par ${userName}. Vous n'en êtes plus membre.`, userId, p.name])
     }
     await deleteProjectCascade(client, p.id)
     await client.query('COMMIT')
