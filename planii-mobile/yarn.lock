@@ -2707,6 +2707,13 @@ expo-modules-jsi@~57.1.0:
   resolved "https://registry.yarnpkg.com/expo-modules-jsi/-/expo-modules-jsi-57.1.0.tgz#21c1d3df20ea886e937a9ea2930699e34e164867"
   integrity sha512-a5ckeHfnbYfonhcHGkM0EU/a0Keh+/OufXy/HyFS+spr5Ib0N4Oh1ZsSYFQhp5xdOUFkVofKRhfH+VmcccIIpA==
 
+expo-navigation-bar@~57.0.3:
+  version "57.0.3"
+  resolved "https://registry.yarnpkg.com/expo-navigation-bar/-/expo-navigation-bar-57.0.3.tgz#28d8564335480fe7927d388aa382bdc3864a6a2c"
+  integrity sha512-+9Q/2OQtpYjObmby1EMpFyhfK5LyT/oHD3lfkU6Z9as8f7arq7vGTlAXzYDP+xK2t76g9TFk//zya56vN5CkzA==
+  dependencies:
+    debug "^4.3.2"
+
 expo-router@~57.0.22:
   version "57.0.22"
   resolved "https://registry.yarnpkg.com/expo-router/-/expo-router-57.0.22.tgz#05a04dbfd55115f5ff26c801e2f7567165aaee72"

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Planii",
     "slug": "planii",
-    "version": "1.15.0",
+    "version": "1.16.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "planii",
@@ -82,6 +82,12 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-navigation-bar",
+        {
+          "hidden": true
+        }
+      ],
       "expo-secure-store",
       [
         "expo-local-authentication",

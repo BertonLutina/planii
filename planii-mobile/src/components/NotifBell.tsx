@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Ic } from '@/components/ui'
 import { NotificationsSheet } from '@/components/NotificationsSheet'
@@ -21,6 +22,7 @@ export interface NotifBellProps {
 export function NotifBell({ onPress, style }: NotifBellProps) {
   const { c } = useTheme()
   const [open, setOpen] = useState(false)
+  const router = useRouter()
   const { items, unread, error, refreshing, refresh, markAllRead, remove } = useNotifications()
   useI18n()
 
@@ -60,6 +62,7 @@ export function NotifBell({ onPress, style }: NotifBellProps) {
         onDelete={remove}
         onRefresh={refresh}
         refreshing={refreshing}
+        onOpenProject={(id) => { setOpen(false); setTimeout(() => router.push({ pathname: '/project/[id]', params: { id } }), 320) }}
       />
     </>
   )

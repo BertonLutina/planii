@@ -20,6 +20,14 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.16.0', date: '2026-12-18',
+    title: { fr: 'Plus de place sur Android, notifications plus claires', en: 'More room on Android, clearer notifications' },
+    items: [
+      a('Sur Android, la barre de navigation du système est masquée : l’application occupe tout l’écran. Balayez depuis le bas pour la faire apparaître un instant.', 'On Android, the system navigation bar is hidden: the app uses the whole screen. Swipe up from the bottom to bring it back for a moment.', 'mobile'),
+      c('Les notifications montrent maintenant qui a fait quoi, avec sa photo, comme sur le web : onglets « Tout », « Tâches » et « Projets », commentaire lisible, fichier à télécharger et lien vers le projet.', 'Notifications now show who did what, with their picture, like on the web: “All”, “Tasks” and “Projects” tabs, readable comment, file to download and a link to the project.', 'mobile'),
+    ],
+  },
+  {
     version: '1.15.0', date: '2026-12-18',
     title: { fr: 'Invitez qui vous voulez à un rendez-vous', en: 'Invite anyone to an appointment' },
     items: [

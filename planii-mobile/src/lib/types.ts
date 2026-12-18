@@ -206,6 +206,12 @@ export interface Notification {
   detail: string
   read: boolean
   at: string
+  actor?: { name: string; avatarUrl?: string | null } | null
+  target?: string | null
+  projectId?: string | null
+  projectName?: string | null
+  comment?: string | null
+  file?: { id: string; name: string; size: number } | null
 }
 
 export interface Project extends ProjectSummary {

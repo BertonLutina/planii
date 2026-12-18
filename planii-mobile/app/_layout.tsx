@@ -5,6 +5,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
+import { NavigationBar } from 'expo-navigation-bar'
 import { StatusBar } from 'expo-status-bar'
 import { ToastProvider } from '@/components/ui'
 import { hydrateLang } from '@/lib/i18n'
@@ -25,6 +26,8 @@ export default function RootLayout() {
             <SessionProvider>
               <NotificationsProvider>
                 <ToastProvider>
+                  {/* Android : barre de navigation du système masquée ; un balayage depuis le bas la fait réapparaître un instant. */}
+                  <NavigationBar hidden />
                   <Root />
                 </ToastProvider>
               </NotificationsProvider>
