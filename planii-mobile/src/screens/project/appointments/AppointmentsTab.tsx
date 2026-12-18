@@ -92,7 +92,7 @@ export function AppointmentsTab({ p, me, reload }: AppointmentsTabProps) {
             </View>
             {!!a.description && <Text style={[s.desc, { color: c.muted }]}>{a.description}</Text>}
             <Text style={[s.sub, { color: c.muted }]}>
-              {t('pd.parts2')} {a.participants.length ? a.participants.map((x) => x.name).join(', ') : '—'}
+              {t('pd.parts2')} {[...a.participants.map((x) => x.name), ...(a.guestEmails ?? [])].join(', ') || '—'}
             </Text>
             <View style={s.btns}>
               <Button label={t('cal.add')} icon="calendar" size="sm" onPress={() => setCalFor(a)} />

@@ -5,6 +5,9 @@ import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 import { Field, Ic, SelectBox, Sheet, type SelectOption } from '@/components/ui'
 import { MicField, MicTextArea } from '@/components/Mic'
+import { EmailChips } from '@/components/EmailChips'
+import { TimeField } from '../controls/TimeField'
+import { Avatar } from '@/components/ui'
 import { api, apiUpload } from '@/lib/api'
 import { t, trTerm, useI18n } from '@/lib/i18n'
 import { PRIORITIES } from '@/lib/priority'
@@ -55,7 +58,15 @@ interface Draft {
   est: string
   priority: number
   transferable: boolean
+  date: string
+  timeStart: string
+  timeEnd: string
+  participants: string[]
+  guests: string[]
 }
+
+/** Valeur interne du type « Rendez-vous » : il crée un rendez-vous, pas une tâche. */
+const APPT = '__appointment__'
 
 interface Picked { key: string; uri: string; name: string; mimeType?: string; size?: number; image: boolean }
 
@@ -65,6 +76,7 @@ const fmtSize = (n: number) =>
 const blank = (type: string, status?: string, assignee?: string): Draft => ({
   title: '', desc: '', type, assigneeId: assignee ?? '', statusKey: status && status !== 'transferred' ? status : 'todo',
   due: '', est: '', priority: 6, transferable: false,
+  date: '', timeStart: '09:00', timeEnd: '10:00', participants: [], guests: [],
 })
 
 export function NewTaskSheet({
@@ -79,11 +91,12 @@ export function NewTaskSheet({
   const [pickErr, setPickErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const sub = !!parentId
+  const isAppt = f.type === APPT && !sub
 
   /* Une feuille rouverte repart propre, avec les présélections du moment. */
   useEffect(() => {
     if (!open) return
-    setF(blank(myTypes[0] ?? '', presetStatus, presetAssignee))
+    setF({ ...blank(myTypes[0] ?? '', presetStatus, presetAssignee), participants: [me.id] })
     setFiles([])
     setErr(null)
     setPickErr(null)
@@ -125,6 +138,28 @@ export function NewTaskSheet({
     if (busy) return
     if (!f.title.trim()) { setErr(sub ? t('pd.titleReq') : t('pv.titleErr')); return }
     setErr(null)
+    if (isAppt) {
+      if (!f.date) { setErr(t('pd.dateReq')); return }
+      if (!f.timeStart || !f.timeEnd) { setErr(t('pd.slotReq')); return }
+      if (f.timeStart >= f.timeEnd) { setErr(t('pd.endAfter')); return }
+      if (!f.participants.length && !f.guests.length) { setErr(t('pd.needPart')); return }
+      setBusy(true)
+      try {
+        await api('POST', '/projects/' + p.id + '/appointments', {
+          title: f.title.trim(), description: f.desc.trim() || null, date: f.date,
+          timeStart: f.timeStart, timeEnd: f.timeEnd, participantIds: f.participants, guestEmails: f.guests,
+        })
+      } catch (e) {
+        setBusy(false)
+        onClose()
+        toastErrAfterSheet(errMsg(e))
+        return
+      }
+      onClose()
+      toastAfterSheet(f.guests.length ? t('guest.created') : t('pd.apptMade'))
+      onCreated()
+      return
+    }
     setBusy(true)
     const body = {
       title: f.title.trim(),
@@ -193,6 +228,7 @@ export function NewTaskSheet({
   const typeOpts: SelectOption[] = [
     { value: '', label: t('vw.none') },
     ...myTypes.map((x) => ({ value: x, label: trTerm(x) })),
+    ...(sub ? [] : [{ value: APPT, label: t('appt.type') }]),
   ]
   const assigneeOpts: SelectOption[] = [
     ...p.members.map((m) => ({
@@ -261,6 +297,25 @@ export function NewTaskSheet({
             placeholder={t('pv.descPh')}
           />
 
+          {isAppt ? (<>
+            <SelectBox label={t('qt.type')} value={f.type} options={typeOpts} onChange={(v) => setF({ ...f, type: v })} />
+            <DateField label={t('qa.date')} value={f.date} onChange={(v) => setF({ ...f, date: v })} clearable={false} />
+            <View style={s.slot}>
+              <TimeField label={t('qa.start')} value={f.timeStart} onChange={(v) => setF({ ...f, timeStart: v })} />
+              <TimeField label={t('qa.end')} value={f.timeEnd} onChange={(v) => setF({ ...f, timeEnd: v })} />
+            </View>
+            <Text style={[s.lbl, { color: pv.muted }]}>{t('guest.members')}</Text>
+            {p.members.map((m) => (
+              <CheckRow
+                key={m.id}
+                label={m.id === me.id ? `${m.name} ${t('vw.me')}` : m.name}
+                left={<Avatar name={m.name} size={30} />}
+                checked={f.participants.includes(m.id)}
+                onPress={() => setF((v) => ({ ...v, participants: v.participants.includes(m.id) ? v.participants.filter((x) => x !== m.id) : [...v.participants, m.id] }))}
+              />
+            ))}
+            <EmailChips label={t('guest.label')} value={f.guests} onChange={(v) => setF((x) => ({ ...x, guests: v }))} />
+          </>) : (<>
           {/* Photos et fichiers */}
           <View style={s.fld}>
             <Text style={[s.lbl, { color: pv.muted }]}>{t('pv.photos')}</Text>
@@ -342,6 +397,7 @@ export function NewTaskSheet({
             onPress={() => setF({ ...f, transferable: !f.transferable })}
             style={s.check}
           />
+          </>)}
       </>
     </Sheet>
   )
@@ -380,6 +436,7 @@ const s = StyleSheet.create({
   fname: { fontSize: 14.5, fontWeight: '700' },
   ib: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   check: { marginBottom: 14 },
+  slot: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   btn: { flex: 1, height: 50, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   btnAcc: { shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.32, shadowRadius: 11, elevation: 6 },
   btnTxt: { fontSize: 14, fontWeight: '700' },

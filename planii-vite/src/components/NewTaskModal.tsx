@@ -6,6 +6,10 @@ import { t as tt, trTerm } from '@/lib/i18n'
 import type { Project, Task, TaskAttachmentList, TaskStatus, User } from '@/lib/types'
 import { PvDialog } from './PvDialog'
 import { Ic } from './Icon'
+import { EmailChips } from './EmailChips'
+
+/** Valeur interne du type « Rendez-vous » : il crée un rendez-vous, pas une tâche. */
+const APPT = '__appointment__'
 
 const fmtSize = (n: number) =>
   n < 1024 ? `${n} o` : n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} Mo`
@@ -29,6 +33,7 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
   const blank = () => ({
     title: '', desc: '', type: types[0] || '', assigneeId: presetAssignee ?? '', due: '', est: '',
     priority: 6, statusKey: presetStatus && presetStatus !== 'transferred' ? presetStatus : 'todo', transferable: false,
+    date: '', timeStart: '09:00', timeEnd: '10:00', participants: [me.id] as string[], guests: [] as string[],
   })
   const [f, setF] = useState(blank)
   const [files, setFiles] = useState<Picked[]>([])
@@ -49,9 +54,28 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
     setFiles((l) => [...l, ...next])
   }
 
+  const isAppt = f.type === APPT && !parent
+
+  async function submitAppointment() {
+    if (!f.date) { toastErr(tt('pd.dateReq')); return }
+    if (!f.timeStart || !f.timeEnd) { toastErr(tt('pd.slotReq')); return }
+    if (f.timeStart >= f.timeEnd) { toastErr(tt('pd.endAfter')); return }
+    if (!f.participants.length && !f.guests.length) { toastErr(tt('pd.needPart')); return }
+    setBusy(true)
+    try {
+      await api('POST', '/projects/' + p.id + '/appointments', {
+        title: f.title.trim(), description: f.desc.trim() || null, date: f.date,
+        timeStart: f.timeStart, timeEnd: f.timeEnd, participantIds: f.participants, guestEmails: f.guests,
+      })
+      toast(f.guests.length ? tt('guest.created') : tt('pd.apptMade'))
+      onCreated()
+    } catch (e: any) { toastErr(e.message); setBusy(false) }
+  }
+
   async function submit(thenClose = false) {
     if (busy) return
     if (!f.title.trim()) { setTitleErr(true); titleRef.current?.focus(); return }
+    if (isAppt) { await submitAppointment(); return }
     setBusy(true)
     let id = ''
     try {
@@ -93,6 +117,17 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
   const statusOpts = statuses.filter((s) => s.key !== 'transferred')
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }))
 
+  const typeSelect = (
+    <div className="pv-fld">
+      <label htmlFor="nt-type">{tt('qt.type')}</label>
+      <select id="nt-type" value={f.type} onChange={(e) => set('type', e.target.value)}>
+        <option value="">{tt('vw.none')}</option>
+        {types.map((x) => <option key={x} value={x}>{trTerm(x)}</option>)}
+        {!parent && <option value={APPT}>{tt('appt.type')}</option>}
+      </select>
+    </div>
+  )
+
   return (
     <PvDialog
       title={parent ? tt('pd.mSub') : tt('qt.title')}
@@ -129,7 +164,7 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
         <textarea id="nt-desc" rows={3} value={f.desc} placeholder={tt('pv.descPh')} onChange={(e) => set('desc', e.target.value)} />
       </div>
 
-      <div className="pv-fld" role="group" aria-labelledby="nt-files-l">
+      {!isAppt && <div className="pv-fld" role="group" aria-labelledby="nt-files-l">
         <span className="lbl" id="nt-files-l">{tt('pv.photos')}</span>
         <button type="button" className={'pv-dz' + (over ? ' over' : '')}
           onClick={() => input.current?.click()}
@@ -157,8 +192,36 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
+      {isAppt ? (<>
+        <div className="pv-g2">
+          {typeSelect}
+          <div className="pv-fld">
+            <label htmlFor="nt-date">{tt('qa.date')}</label>
+            <input id="nt-date" type="date" value={f.date} onChange={(e) => set('date', e.target.value)} />
+          </div>
+          <div className="pv-fld">
+            <label htmlFor="nt-ts">{tt('qa.start')}</label>
+            <input id="nt-ts" type="time" value={f.timeStart} onChange={(e) => set('timeStart', e.target.value)} />
+          </div>
+          <div className="pv-fld">
+            <label htmlFor="nt-te">{tt('qa.end')}</label>
+            <input id="nt-te" type="time" value={f.timeEnd} onChange={(e) => set('timeEnd', e.target.value)} />
+          </div>
+        </div>
+        <div className="pv-fld" role="group" aria-labelledby="nt-mem-l">
+          <span className="lbl" id="nt-mem-l">{tt('guest.members')}</span>
+          {p.members.map((m) => (
+            <label key={m.id} className="pv-checkline"><input type="checkbox" checked={f.participants.includes(m.id)} onChange={() => set('participants', f.participants.includes(m.id) ? f.participants.filter((x) => x !== m.id) : [...f.participants, m.id])} /> {m.name}{m.id === me.id ? ' ' + tt('vw.me') : ''}</label>
+          ))}
+        </div>
+        <div className="pv-fld">
+          <label htmlFor="nt-guests">{tt('guest.label')}</label>
+          <EmailChips id="nt-guests" value={f.guests} onChange={(v) => set('guests', v)} />
+          <small>{tt('guest.hint')}</small>
+        </div>
+      </>) : (<>
       <div className="pv-g2">
         <div className="pv-fld">
           <label htmlFor="nt-who">{tt('td.assignee')}</label>
@@ -179,13 +242,7 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
             {PRIORITIES.map((n) => <option key={n} value={n}>P{n}</option>)}
           </select>
         </div>
-        <div className="pv-fld">
-          <label htmlFor="nt-type">{tt('qt.type')}</label>
-          <select id="nt-type" value={f.type} onChange={(e) => set('type', e.target.value)}>
-            <option value="">{tt('vw.none')}</option>
-            {types.map((x) => <option key={x} value={x}>{trTerm(x)}</option>)}
-          </select>
-        </div>
+        {typeSelect}
         <div className="pv-fld">
           <label htmlFor="nt-due">{tt('td.due')}</label>
           <input id="nt-due" type="date" value={f.due} onChange={(e) => set('due', e.target.value)} />
@@ -196,6 +253,7 @@ export function NewTaskModal({ p, me, types, statuses, presetStatus, presetAssig
         </div>
       </div>
       <label className="pv-checkline"><input type="checkbox" checked={f.transferable} onChange={(e) => set('transferable', e.target.checked)} /> {tt('meet.transferable')}</label>
+      </>)}
     </PvDialog>
   )
 }

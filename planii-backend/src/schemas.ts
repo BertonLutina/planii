@@ -130,6 +130,7 @@ export const appointmentCreateSchema = z.object({
   timeStart: z.string().min(1, 'heure de début requise').max(20),
   timeEnd: z.string().min(1, 'heure de fin requise').max(20),
   participantIds: strList.nullish(),
+  guestEmails: strList.nullish(),
 }).passthrough()
 
 export const appointmentUpdateSchema = z.object({
@@ -139,6 +140,7 @@ export const appointmentUpdateSchema = z.object({
   timeStart: z.string().max(20).optional(),
   timeEnd: z.string().max(20).optional(),
   participantIds: strList.nullish(),
+  guestEmails: strList.nullish(),
 }).passthrough()
 
 // ---- Réunion ----

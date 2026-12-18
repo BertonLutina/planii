@@ -41,7 +41,7 @@ function fold(line: string): string {
 const local = (date: string, time: string) => date.replace(/-/g, '') + 'T' + time.replace(':', '') + '00'
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 
-export function buildIcs(a: IcsAppointment, opts: { method?: 'PUBLISH' | 'REQUEST' } = {}): string {
+export function buildIcs(a: IcsAppointment, opts: { method?: 'PUBLISH' | 'REQUEST' | 'CANCEL' } = {}): string {
   const desc = [a.description, a.projectName ? `Projet : ${a.projectName}` : '', a.organizer ? `Organisateur : ${a.organizer}` : '']
     .filter(Boolean)
     .join('\n')
@@ -57,14 +57,11 @@ export function buildIcs(a: IcsAppointment, opts: { method?: 'PUBLISH' | 'REQUES
     `SEQUENCE:${a.sequence ?? 0}`,
     `DTSTART:${local(a.date, a.timeStart)}`,
     `DTEND:${local(a.date, a.timeEnd)}`,
+    ...(opts.method === 'CANCEL' ? ['STATUS:CANCELLED'] : []),
     `SUMMARY:${esc(a.title)}`,
     ...(desc ? [`DESCRIPTION:${esc(desc)}`] : []),
     ...(a.url ? [`URL:${a.url}`] : []),
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:${esc(a.title)}`,
-    'TRIGGER:-PT15M',
-    'END:VALARM',
+    ...(opts.method === 'CANCEL' ? [] : ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(a.title)}`, 'TRIGGER:-PT15M', 'END:VALARM']),
     'END:VEVENT',
     'END:VCALENDAR',
   ]

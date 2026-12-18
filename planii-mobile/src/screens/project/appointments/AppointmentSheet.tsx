@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Avatar, Banner, Button, Sheet } from '@/components/ui'
 import { MicField, MicTextArea } from '@/components/Mic'
+import { EmailChips } from '@/components/EmailChips'
 import { api } from '@/lib/api'
 import { t, useI18n } from '@/lib/i18n'
 import type { Appointment, Project, User } from '@/lib/types'
@@ -33,13 +34,14 @@ interface Form {
   timeStart: string
   timeEnd: string
   participants: string[]
+  guests: string[]
 }
 
 export function AppointmentSheet({ open, onClose, p, me, initial, onSaved }: AppointmentSheetProps) {
   const { c } = useTheme()
   useI18n()
   const [f, setF] = useState<Form>({
-    title: '', description: '', date: '', timeStart: '09:00', timeEnd: '10:00', participants: [me.id],
+    title: '', description: '', date: '', timeStart: '09:00', timeEnd: '10:00', participants: [me.id], guests: [],
   })
   const [err, setErr] = useState<Partial<Record<'title' | 'date' | 'slot' | 'parts', string>>>({})
   const [busy, setBusy] = useState(false)
@@ -53,6 +55,7 @@ export function AppointmentSheet({ open, onClose, p, me, initial, onSaved }: App
       timeStart: initial?.timeStart ?? '09:00',
       timeEnd: initial?.timeEnd ?? '10:00',
       participants: initial?.participants.map((x) => x.id) ?? [me.id],
+      guests: initial?.guestEmails ?? [],
     })
     setErr({})
     setBusy(false)
@@ -69,7 +72,7 @@ export function AppointmentSheet({ open, onClose, p, me, initial, onSaved }: App
     if (!f.date) next.date = t('pd.dateReq')
     if (!f.timeStart || !f.timeEnd) next.slot = t('pd.slotReq')
     else if (f.timeStart >= f.timeEnd) next.slot = t('pd.endAfter')
-    if (!f.participants.length) next.parts = t('pd.needPart')
+    if (!f.participants.length && !f.guests.length) next.parts = t('pd.needPart')
     setErr(next)
     if (Object.keys(next).length) return
 
@@ -81,6 +84,7 @@ export function AppointmentSheet({ open, onClose, p, me, initial, onSaved }: App
       timeStart: f.timeStart,
       timeEnd: f.timeEnd,
       participantIds: f.participants,
+      guestEmails: f.guests,
     }
     try {
       if (initial) await api('PATCH', '/appointments/' + initial.id, body)
@@ -153,6 +157,7 @@ export function AppointmentSheet({ open, onClose, p, me, initial, onSaved }: App
         />
       ))}
       {!!err.parts && <Banner tone="danger" icon="alert" text={err.parts} style={s.slotErr} />}
+      <EmailChips label={t('guest.label')} value={f.guests} onChange={(v) => setF((x) => ({ ...x, guests: v }))} />
     </Sheet>
   )
 }

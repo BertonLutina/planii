@@ -20,6 +20,15 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.15.0', date: '2026-12-18',
+    title: { fr: 'Invitez qui vous voulez à un rendez-vous', en: 'Invite anyone to an appointment' },
+    items: [
+      a('Dans « Nouvelle tâche », le nouveau type « Rendez-vous » crée directement un rendez-vous : date, heures, membres du projet et invités extérieurs.', 'In “New task”, the new “Appointment” type creates an appointment right away: date, times, project members and outside guests.'),
+      a('Tapez une adresse e-mail puis « , » ou Entrée : elle devient une pastille que vous pouvez retirer d’un clic, comme dans Outlook. Vous pouvez aussi coller plusieurs adresses d’un coup.', 'Type an email address then “,” or Enter: it becomes a chip you can remove with one click, like in Outlook. You can also paste several addresses at once.'),
+      a('Chaque invité reçoit un e-mail avec le fichier .ics pour l’ajouter à son agenda. Il est prévenu si le rendez-vous change ou s’il est annulé.', 'Each guest gets an email with the .ics file to add it to their calendar. They are told if the appointment changes or is cancelled.'),
+    ],
+  },
+  {
     version: '1.14.0', date: '2026-12-17',
     title: { fr: 'Ajoutez vos rendez-vous à votre agenda', en: 'Add your appointments to your calendar' },
     items: [

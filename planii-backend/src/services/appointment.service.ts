@@ -17,11 +17,36 @@ type AppointmentBody = {
   timeStart?: string
   timeEnd?: string
   participantIds?: string[]
+  guestEmails?: string[]
 }
 
 function cleanTime(v: unknown) {
   const s = String(v || '').trim()
   return /^\d{2}:\d{2}$/.test(s) ? s : ''
+}
+
+const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/
+
+/** Adresses valides, en minuscules, sans doublon. Une adresse invalide refuse la requête. */
+function cleanEmails(v: unknown): string[] {
+  const out = new Set<string>()
+  for (const raw of Array.isArray(v) ? v : []) {
+    const e = String(raw || '').trim().toLowerCase()
+    if (!e) continue
+    if (e.length > 254 || !EMAIL_RE.test(e)) fail(400, `Adresse e-mail invalide : ${e}`)
+    out.add(e)
+  }
+  if (out.size > 50) fail(400, 'Maximum 50 invités extérieurs')
+  return [...out]
+}
+
+async function loadGuests(appointmentId: string) {
+  return (await many<{ email: string }>('SELECT email FROM appointment_guests WHERE appointment_id=$1 ORDER BY email', [appointmentId])).map((g) => g.email)
+}
+
+async function saveGuests(appointmentId: string, emails: string[]) {
+  await q('DELETE FROM appointment_guests WHERE appointment_id=$1', [appointmentId])
+  for (const email of emails) await q('INSERT INTO appointment_guests (appointment_id, email) VALUES ($1,$2)', [appointmentId, email])
 }
 
 function cleanDate(v: unknown) {
@@ -60,19 +85,22 @@ async function sendAppointmentMails({
   actor,
   appointment,
   participants,
+  guests = [],
   kind,
 }: {
   project: { id: string; name: string }
-  actor: { id: string; name: string }
+  actor: { id: string; name: string; lang?: string | null }
+  guests?: string[]
   appointment: { id: string; title: string; description?: string | null; date: string; timeStart: string; timeEnd: string }
   participants: { id: string; name: string; email: string; lang?: string | null; email_notifs?: unknown }[]
-  kind: 'created' | 'updated'
+  kind: 'created' | 'updated' | 'cancelled'
 }) {
   const slot = formatSlot(appointment.date, appointment.timeStart, appointment.timeEnd)
   const subject = kind === 'created'
     ? `Rendez-vous : ${appointment.title}`
-    : `Rendez-vous modifié : ${appointment.title}`
+    : kind === 'cancelled' ? `Rendez-vous annulé : ${appointment.title}` : `Rendez-vous modifié : ${appointment.title}`
   const key = kind === 'created' ? 'apptNew' : 'apptUpd'
+  const mkey = kind === 'cancelled' ? 'apptDel' : key
   const rowsFor = (l?: string | null): ([string, string] | null)[] => [
     [mt(l, 'r.project'), project.name],
     [mt(l, 'r.title'), appointment.title],
@@ -80,17 +108,17 @@ async function sendAppointmentMails({
     appointment.description ? [mt(l, 'r.desc'), appointment.description] : null,
     [mt(l, 'r.organizer'), actor.name],
   ]
-  const ics = buildIcs({ ...appointment, projectName: project.name, organizer: actor.name, url: env.webUrl, sequence: kind === 'updated' ? Math.floor(Date.now() / 1000) : 0 })
-  const attachments = [{ filename: icsFilename(appointment.title), content: ics, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }]
+  const ics = buildIcs({ ...appointment, projectName: project.name, organizer: actor.name, url: env.webUrl, sequence: kind === 'created' ? 0 : Math.floor(Date.now() / 1000) }, { method: kind === 'cancelled' ? 'CANCEL' : 'PUBLISH' })
+  const attachments = [{ filename: icsFilename(appointment.title), content: ics, contentType: `text/calendar; charset=utf-8; method=${kind === 'cancelled' ? 'CANCEL' : 'PUBLISH'}` }]
   for (const p of participants) {
     if (!p.email) continue
-    await sendMail(p.email, mt(p.lang, key + '.s', { title: appointment.title }), {
-      intro: mt(p.lang, key + '.i', { actor: actor.name, project: project.name }),
+    await sendMail(p.email, mt(p.lang, mkey + '.s', { title: appointment.title }), {
+      intro: mt(p.lang, mkey + '.i', { actor: actor.name, project: project.name }),
       rows: rowsFor(p.lang),
       ctaText: mt(p.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key, userId: p.id, prefs: p.email_notifs }, attachments)
-    if (p.id !== actor.id) {
+    if (p.id !== actor.id && kind !== 'cancelled') {
       await notify(
         p.id,
         kind === 'created' ? 'appointment_created' : 'appointment_updated',
@@ -100,9 +128,19 @@ async function sendAppointmentMails({
       )
     }
   }
+  const known = new Set(participants.map((p) => (p.email || '').toLowerCase()))
+  for (const email of guests) {
+    if (known.has(email)) continue
+    await sendMail(email, mt(actor.lang, mkey + '.s', { title: appointment.title }), {
+      intro: mt(actor.lang, mkey + '.i', { actor: actor.name, project: project.name }),
+      rows: rowsFor(actor.lang),
+      ctaText: mt(actor.lang, 'cta'),
+      ctaUrl: env.webUrl,
+    }, undefined, attachments)
+  }
 }
 
-function appointmentView(row: Record<string, unknown>, participants: { id: string; name: string }[]) {
+function appointmentView(row: Record<string, unknown>, participants: { id: string; name: string }[], guestEmails: string[] = []) {
   return {
     id: row.id,
     title: row.title,
@@ -113,6 +151,7 @@ function appointmentView(row: Record<string, unknown>, participants: { id: strin
     createdBy: row.created_by,
     at: row.created_at,
     participants,
+    guestEmails,
   }
 }
 
@@ -125,7 +164,7 @@ export async function listAppointments(projectId: string, userId: string) {
   const items = []
   for (const row of rows) {
     const participants = await loadParticipants(String(row.id))
-    items.push(appointmentView(row, participants.map((p) => ({ id: p.id, name: p.name }))))
+    items.push(appointmentView(row, participants.map((p) => ({ id: p.id, name: p.name })), await loadGuests(String(row.id))))
   }
   return items
 }
@@ -142,12 +181,13 @@ export async function createAppointment(projectId: string, userId: string, body:
   const timeStart = cleanTime(body.timeStart)
   const timeEnd = cleanTime(body.timeEnd)
   const participantIds = [...new Set((body.participantIds || []).map(String).filter(Boolean))]
+  const guests = cleanEmails(body.guestEmails)
 
   if (!title) fail(400, 'Intitulé requis')
   if (!date) fail(400, 'Date invalide')
   if (!timeStart || !timeEnd) fail(400, 'Créneau horaire invalide')
   if (timeStart >= timeEnd) fail(400, 'L’heure de fin doit être après l’heure de début')
-  if (!participantIds.length) fail(400, 'Sélectionnez au moins un participant')
+  if (!participantIds.length && !guests.length) fail(400, 'Sélectionnez au moins un participant')
 
   const memberIds = new Set(
     (await many<{ user_id: string }>('SELECT user_id FROM memberships WHERE project_id=$1', [p.id]))
@@ -166,6 +206,7 @@ export async function createAppointment(projectId: string, userId: string, body:
   for (const pid of participantIds) {
     await q('INSERT INTO appointment_participants (appointment_id, user_id) VALUES ($1,$2)', [appointmentId, pid])
   }
+  await saveGuests(appointmentId, guests)
 
   const actor = await UserModel.findById(userId)
   const participants = await loadParticipants(appointmentId)
@@ -179,6 +220,7 @@ export async function createAppointment(projectId: string, userId: string, body:
       actor,
       appointment: { id: appointmentId, title, description, date, timeStart, timeEnd },
       participants,
+      guests,
       kind: 'created',
     }).catch(() => {})
   }
@@ -204,12 +246,13 @@ export async function updateAppointment(appointmentId: string, userId: string, b
   const timeStart = cleanTime(body.timeStart)
   const timeEnd = cleanTime(body.timeEnd)
   const participantIds = [...new Set((body.participantIds || []).map(String).filter(Boolean))]
+  const guests = cleanEmails(body.guestEmails)
 
   if (!title) fail(400, 'Intitulé requis')
   if (!date) fail(400, 'Date invalide')
   if (!timeStart || !timeEnd) fail(400, 'Créneau horaire invalide')
   if (timeStart >= timeEnd) fail(400, 'L’heure de fin doit être après l’heure de début')
-  if (!participantIds.length) fail(400, 'Sélectionnez au moins un participant')
+  if (!participantIds.length && !guests.length) fail(400, 'Sélectionnez au moins un participant')
 
   const memberIds = new Set(
     (await many<{ user_id: string }>('SELECT user_id FROM memberships WHERE project_id=$1', [p.id]))
@@ -228,6 +271,7 @@ export async function updateAppointment(appointmentId: string, userId: string, b
   for (const pid of participantIds) {
     await q('INSERT INTO appointment_participants (appointment_id, user_id) VALUES ($1,$2)', [appointmentId, pid])
   }
+  await saveGuests(appointmentId, guests)
 
   const actor = await UserModel.findById(userId)
   const participants = await loadParticipants(appointmentId)
@@ -241,6 +285,7 @@ export async function updateAppointment(appointmentId: string, userId: string, b
       actor,
       appointment: { id: appointmentId, title, description, date, timeStart, timeEnd },
       participants,
+      guests,
       kind: 'updated',
     }).catch(() => {})
   }
@@ -258,9 +303,30 @@ export async function deleteAppointment(appointmentId: string, userId: string) {
   const canDelete = row.created_by === userId || ProjectModel.canManageRole(m.role)
   if (!canDelete) fail(403, 'Seul le créateur ou un responsable peut supprimer ce rendez-vous')
 
+  const participants = await loadParticipants(appointmentId)
+  const guests = await loadGuests(appointmentId)
+  const actor = await UserModel.findById(userId)
   await q('DELETE FROM appointments WHERE id=$1', [appointmentId])
   await logActivity(p.id, userId, 'appointment_deleted', `a supprimé le rendez-vous : « ${row.title} »`)
   bump(p.id)
+
+  if (actor) {
+    sendAppointmentMails({
+      project: p,
+      actor,
+      appointment: {
+        id: appointmentId,
+        title: String(row.title),
+        description: row.description as string | null,
+        date: String(row.appointment_date).slice(0, 10),
+        timeStart: String(row.time_start).slice(0, 5),
+        timeEnd: String(row.time_end).slice(0, 5),
+      },
+      participants,
+      guests,
+      kind: 'cancelled',
+    }).catch(() => {})
+  }
 }
 
 export async function appointmentsForProject(projectId: string) {
@@ -275,7 +341,7 @@ export async function appointmentsForProject(projectId: string) {
        JOIN users u ON u.id = ap.user_id WHERE ap.appointment_id = $1 ORDER BY u.name`,
       [row.id],
     )
-    items.push(appointmentView(row, participants))
+    items.push(appointmentView(row, participants, await loadGuests(String(row.id))))
   }
   return items
 }
@@ -296,7 +362,7 @@ export async function listMyAppointments(userId: string, from: string, to: strin
   const items = []
   for (const row of rows) {
     const participants = await loadParticipants(String(row.id))
-    items.push({ ...appointmentView(row, participants.map((x) => ({ id: x.id, name: x.name }))), projectId: row.project_id, projectName: row.project_name })
+    items.push({ ...appointmentView(row, participants.map((x) => ({ id: x.id, name: x.name })), await loadGuests(String(row.id))), projectId: row.project_id, projectName: row.project_name })
   }
   return items
 }

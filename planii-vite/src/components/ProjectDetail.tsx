@@ -15,6 +15,7 @@ import { VoiceTaskWizard } from './VoiceTaskWizard'
 import { TaskImportWizard } from './TaskImportWizard'
 import { PvDropdown } from './PvDropdown'
 import { AddToCalendar } from './AddToCalendar'
+import { EmailChips } from './EmailChips'
 import { PvDialog } from './PvDialog'
 import { NewTaskModal } from './NewTaskModal'
 import { TaskTable } from './TaskTable'
@@ -1050,7 +1051,7 @@ function AppointmentsTab({ p, me, reload }: { p: Project; me: User; reload: () =
           </div>
           {a.description && <p className="sub" style={{ marginTop: 8, whiteSpace: 'pre-wrap' }}>{a.description}</p>}
           <p className="sub" style={{ marginTop: 8 }}>
-            {tt('pd.parts2')} {a.participants.length ? a.participants.map((x) => x.name).join(', ') : '—'}
+            {tt('pd.parts2')} {[...a.participants.map((x) => x.name), ...(a.guestEmails || [])].join(', ') || '—'}
           </p>
         </div>
       ))}
@@ -1112,6 +1113,7 @@ function AppointmentModal({
     timeStart: initial?.timeStart || '09:00',
     timeEnd: initial?.timeEnd || '10:00',
     participants: initial?.participants.map((x) => x.id) || [me.id],
+    guests: initial?.guestEmails || [] as string[],
   })
   const [busy, setBusy] = useState(false)
 
@@ -1128,7 +1130,7 @@ function AppointmentModal({
     if (!f.date) { toastErr(tt('pd.dateReq')); return }
     if (!f.timeStart || !f.timeEnd) { toastErr(tt('pd.slotReq')); return }
     if (f.timeStart >= f.timeEnd) { toastErr(tt('pd.endAfter')); return }
-    if (!f.participants.length) { toastErr(tt('pd.needPart')); return }
+    if (!f.participants.length && !f.guests.length) { toastErr(tt('pd.needPart')); return }
     setBusy(true)
     const body = {
       title: f.title.trim(),
@@ -1137,6 +1139,7 @@ function AppointmentModal({
       timeStart: f.timeStart,
       timeEnd: f.timeEnd,
       participantIds: f.participants,
+      guestEmails: f.guests,
     }
     try {
       if (initial) {
@@ -1188,6 +1191,11 @@ function AppointmentModal({
             <span>{m.name}{m.id === me.id ? ' ' + tt('vw.me') : ''}</span>
           </label>
         ))}
+      </div>
+      <div className="field">
+        <label htmlFor="ap-guests">{tt('guest.label')}</label>
+        <EmailChips id="ap-guests" value={f.guests} onChange={(v) => setF({ ...f, guests: v })} />
+        <p className="sub" style={{ marginTop: 6 }}>{tt('guest.hint')}</p>
       </div>
       <div className="sheet-actions">
         <button className="btn primary" disabled={busy} onClick={save}>

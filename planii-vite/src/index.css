@@ -2260,3 +2260,11 @@ select{appearance:none!important;-webkit-appearance:none!important;
 :root[data-theme="dark"] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aaa4c8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
 .meet-side select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
 :where(select){padding-right:38px}
+
+/* Saisie d'adresses e-mail en pastilles (invités extérieurs d'un rendez-vous) */
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;min-height:44px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-md,10px);cursor:text}
+.chips:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.chips input{flex:1;min-width:140px;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;padding:4px;color:var(--text);font:inherit}
+.chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 4px 3px 10px;border-radius:999px;background:var(--accent-bg);color:var(--accent-on);font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.chip button{display:inline-grid;place-items:center;width:20px;height:20px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;padding:0}
+.chip button:hover{background:var(--accent-border)}

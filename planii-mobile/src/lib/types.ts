@@ -161,6 +161,7 @@ export interface Appointment {
   createdBy: string
   at: string
   participants: AppointmentParticipant[]
+  guestEmails?: string[]
 }
 
 export interface Activity { id: string; type: string; detail: string; user: string | null; at: string }

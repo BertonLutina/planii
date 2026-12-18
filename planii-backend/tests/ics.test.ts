@@ -19,3 +19,12 @@ describe('ics', () => {
     expect(icsFilename('Réunion été / 2026')).toBe('Reunion-ete-2026.ics')
   })
 })
+
+describe('ics annulation', () => {
+  it('marque l’événement comme annulé, sans rappel', () => {
+    const ics = buildIcs({ id: 'abc', title: 'Point', date: '2026-12-20', timeStart: '09:00', timeEnd: '10:00' }, { method: 'CANCEL' })
+    expect(ics).toContain('METHOD:CANCEL')
+    expect(ics).toContain('STATUS:CANCELLED')
+    expect(ics).not.toContain('VALARM')
+  })
+})
