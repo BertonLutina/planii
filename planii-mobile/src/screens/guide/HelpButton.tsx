@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { GlassButton } from '@/components/GlassButton'
 import { Ic, Sheet } from '@/components/ui'
 import { t, useI18n } from '@/lib/i18n'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -53,19 +54,9 @@ export function HelpButton({ tab, style }: HelpButtonProps) {
 
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={t('common.help')}
-        hitSlop={8}
-        style={({ pressed }) => [
-          s.btn,
-          { borderColor: c.line, backgroundColor: pressed ? c.surface2 : c.surface },
-          style,
-        ]}
-      >
+      <GlassButton onPress={() => setOpen(true)} label={t('common.help')} style={style}>
         <Ic name="help" s={19} c={c.muted} />
-      </Pressable>
+      </GlassButton>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t(`g.${key}.title`)}>
         <Text style={[s.intro, { color: c.muted }]}>{t(`g.${key}.intro`)}</Text>

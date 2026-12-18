@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Ic } from '@/components/ui'
+import { GlassButton } from '@/components/GlassButton'
 import { NotificationsSheet } from '@/components/NotificationsSheet'
 import { t, useI18n } from '@/lib/i18n'
 import { useNotifications } from '@/lib/notifications'
@@ -33,24 +34,14 @@ export function NotifBell({ onPress, style }: NotifBellProps) {
 
   return (
     <>
-      <Pressable
-        onPress={onPress ?? (() => setOpen(true))}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        hitSlop={8}
-        style={({ pressed }) => [
-          s.btn,
-          { borderColor: c.line, backgroundColor: pressed ? c.surface2 : c.surface },
-          style,
-        ]}
-      >
+      <GlassButton onPress={onPress ?? (() => setOpen(true))} label={label} style={style}>
         <Ic name="bell" s={19} c={c.muted} />
         {unread > 0 && (
           <View style={[s.badge, { backgroundColor: c.accent, borderColor: c.surface }]}>
             <Text style={[s.badgeTxt, { color: c.onAccent }]}>{badge}</Text>
           </View>
         )}
-      </Pressable>
+      </GlassButton>
 
       <NotificationsSheet
         open={open}

@@ -20,6 +20,15 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.16.1', date: '2026-12-18',
+    title: { fr: 'Les icônes et les notifications réparées sur Android', en: 'Icons and notifications fixed on Android' },
+    items: [
+      f('Les icônes de la barre du bas s’affichent de nouveau sur Android.', 'The bottom bar icons show up again on Android.', 'mobile'),
+      f('La fenêtre des notifications montre enfin la liste : onglets et notifications ne sont plus écrasés.', 'The notifications window now shows the list: tabs and notifications are no longer squashed.', 'mobile'),
+      c('Sur iPhone (iOS 26), les boutons cloche et aide prennent l’effet de verre Liquid Glass du système.', 'On iPhone (iOS 26), the bell and help buttons get the system’s Liquid Glass look.', 'mobile'),
+    ],
+  },
+  {
     version: '1.16.0', date: '2026-12-18',
     title: { fr: 'Plus de place sur Android, notifications plus claires', en: 'More room on Android, clearer notifications' },
     items: [

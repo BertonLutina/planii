@@ -89,7 +89,7 @@ export function NotificationsSheet({
       onClose={onClose}
       title={t('notif.title')}
       scrollable={false}
-      contentStyle={s.body}
+      contentStyle={[s.body, s.fit]}
       actions={unread > 0 ? (
         <Button label={t('notif.readAll')} icon="check" variant="secondary" block onPress={onMarkAllRead} />
       ) : undefined}
@@ -121,7 +121,7 @@ export function NotificationsSheet({
           data={shown}
           keyExtractor={(n) => n.id}
           renderItem={renderItem}
-          style={{ maxHeight }}
+          style={{ height: Math.min(maxHeight, Math.max(shown.length * 104, 140)) }}
           contentContainerStyle={s.list}
           ItemSeparatorComponent={() => <View style={[s.sep, { backgroundColor: c.line }]} />}
           refreshControl={
@@ -207,6 +207,9 @@ function Row({ n, onDelete, onOpenProject }: { n: Notification; onDelete: (id: s
 
 const s = StyleSheet.create({
   body: { paddingHorizontal: 0, paddingTop: 6 },
+  /* Le corps de la feuille basse est en `flex: 1` : sans hauteur définie il s'écrase à 0
+     (onglets coupés, liste invisible). On le dimensionne sur son contenu. */
+  fit: { flex: 0, flexGrow: 0, flexShrink: 0 },
   banner: { marginHorizontal: 18 },
   skel: { paddingHorizontal: 18, paddingTop: 6 },
   list: { paddingBottom: 6 },

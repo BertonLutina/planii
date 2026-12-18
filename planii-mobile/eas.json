@@ -49,9 +49,7 @@
   "submit": {
     "production": {
       "ios": {
-        "appleId": "REMPLIR — l'e-mail de ton compte Apple Developer",
-        "ascAppId": "REMPLIR — l'App Store Connect App ID (chiffres)",
-        "appleTeamId": "REMPLIR — le Team ID (10 caractères)"
+        "appleTeamId": "SN94V6837Q"
       },
       "android": {
         "serviceAccountKeyPath": "./credentials/google-play-service-account.json",
