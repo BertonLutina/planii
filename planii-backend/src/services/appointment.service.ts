@@ -5,7 +5,9 @@ import { env } from '../config/env'
 import * as ProjectModel from '../models/Project.model'
 import * as UserModel from '../models/User.model'
 import { mt } from '../lib/mail-i18n'
+import jwt from 'jsonwebtoken'
 import { sendMail } from './mail.service'
+import { buildIcs, icsFilename } from '../lib/ics'
 import { logActivity, notify, bump } from './notification.service'
 
 type AppointmentBody = {
@@ -62,7 +64,7 @@ async function sendAppointmentMails({
 }: {
   project: { id: string; name: string }
   actor: { id: string; name: string }
-  appointment: { title: string; description?: string | null; date: string; timeStart: string; timeEnd: string }
+  appointment: { id: string; title: string; description?: string | null; date: string; timeStart: string; timeEnd: string }
   participants: { id: string; name: string; email: string; lang?: string | null; email_notifs?: unknown }[]
   kind: 'created' | 'updated'
 }) {
@@ -78,6 +80,8 @@ async function sendAppointmentMails({
     appointment.description ? [mt(l, 'r.desc'), appointment.description] : null,
     [mt(l, 'r.organizer'), actor.name],
   ]
+  const ics = buildIcs({ ...appointment, projectName: project.name, organizer: actor.name, url: env.webUrl, sequence: kind === 'updated' ? Math.floor(Date.now() / 1000) : 0 })
+  const attachments = [{ filename: icsFilename(appointment.title), content: ics, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }]
   for (const p of participants) {
     if (!p.email) continue
     await sendMail(p.email, mt(p.lang, key + '.s', { title: appointment.title }), {
@@ -85,7 +89,7 @@ async function sendAppointmentMails({
       rows: rowsFor(p.lang),
       ctaText: mt(p.lang, 'cta'),
       ctaUrl: env.webUrl,
-    }, { key, userId: p.id, prefs: p.email_notifs })
+    }, { key, userId: p.id, prefs: p.email_notifs }, attachments)
     if (p.id !== actor.id) {
       await notify(
         p.id,
@@ -173,7 +177,7 @@ export async function createAppointment(projectId: string, userId: string, body:
     sendAppointmentMails({
       project: p,
       actor,
-      appointment: { title, description, date, timeStart, timeEnd },
+      appointment: { id: appointmentId, title, description, date, timeStart, timeEnd },
       participants,
       kind: 'created',
     }).catch(() => {})
@@ -235,7 +239,7 @@ export async function updateAppointment(appointmentId: string, userId: string, b
     sendAppointmentMails({
       project: p,
       actor,
-      appointment: { title, description, date, timeStart, timeEnd },
+      appointment: { id: appointmentId, title, description, date, timeStart, timeEnd },
       participants,
       kind: 'updated',
     }).catch(() => {})
@@ -295,4 +299,51 @@ export async function listMyAppointments(userId: string, from: string, to: strin
     items.push({ ...appointmentView(row, participants.map((x) => ({ id: x.id, name: x.name }))), projectId: row.project_id, projectName: row.project_name })
   }
   return items
+}
+
+async function buildIcsFor(appointmentId: string) {
+  const row = await one('SELECT * FROM appointments WHERE id=$1', [appointmentId])
+  if (!row) fail(404, 'Rendez-vous introuvable')
+  const p = await ProjectModel.findById(row.project_id)
+  const creator = row.created_by ? await UserModel.findById(row.created_by) : null
+  const ics = buildIcs({
+    id: String(row.id),
+    title: String(row.title),
+    description: row.description as string | null,
+    date: String(row.appointment_date).slice(0, 10),
+    timeStart: String(row.time_start).slice(0, 5),
+    timeEnd: String(row.time_end).slice(0, 5),
+    projectName: p?.name,
+    organizer: creator?.name,
+    url: env.webUrl,
+    sequence: Math.floor(Date.now() / 1000),
+  })
+  return { filename: icsFilename(String(row.title)), ics, projectId: String(row.project_id) }
+}
+
+/** Fichier .ics d'un rendez-vous, pour un membre du projet. */
+export async function getAppointmentIcs(appointmentId: string, userId: string) {
+  const res = await buildIcsFor(appointmentId)
+  await assertMember(res.projectId, userId)
+  return res
+}
+
+/** Lien signé (10 min) pour ouvrir le .ics sans en-tête d'auth — utile sur mobile (Linking). */
+export async function createIcsLink(appointmentId: string, userId: string) {
+  const row = await one('SELECT project_id FROM appointments WHERE id=$1', [appointmentId])
+  if (!row) fail(404, 'Rendez-vous introuvable')
+  await assertMember(String(row.project_id), userId)
+  const token = jwt.sign({ aid: appointmentId, k: 'ics' }, env.JWT_SECRET!, { expiresIn: '10m' })
+  return `${env.apiUrl}/api/appointments/ics/${token}`
+}
+
+export async function getIcsByToken(token: string) {
+  let payload: { aid?: string; k?: string }
+  try {
+    payload = jwt.verify(token, env.JWT_SECRET!) as { aid?: string; k?: string }
+  } catch {
+    fail(401, 'Lien expiré')
+  }
+  if (payload!.k !== 'ics' || !payload!.aid) fail(401, 'Lien invalide')
+  return buildIcsFor(payload!.aid!)
 }

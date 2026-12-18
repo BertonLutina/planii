@@ -14,6 +14,7 @@ import { t as tt, trTerm } from '@/lib/i18n'
 import { VoiceTaskWizard } from './VoiceTaskWizard'
 import { TaskImportWizard } from './TaskImportWizard'
 import { PvDropdown } from './PvDropdown'
+import { AddToCalendar } from './AddToCalendar'
 import { PvDialog } from './PvDialog'
 import { NewTaskModal } from './NewTaskModal'
 import { TaskTable } from './TaskTable'
@@ -991,6 +992,7 @@ function AppointmentsTab({ p, me, reload }: { p: Project; me: User; reload: () =
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Appointment | null>(null)
   const [deleting, setDeleting] = useState<Appointment | null>(null)
+  const [calFor, setCalFor] = useState<Appointment | null>(null)
   const closed = p.status === 'done'
   const manage = canManage(p.my_role)
 
@@ -1038,12 +1040,13 @@ function AppointmentsTab({ p, me, reload }: { p: Project; me: User; reload: () =
                 📅 {formatDate(a.date)} · {a.timeStart} – {a.timeEnd}
               </p>
             </div>
-            {canEdit(a) && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button className="btn sm ghost" onClick={() => setCalFor(a)}>📅 {tt('cal.add')}</button>
+              {canEdit(a) && (<>
                 <button className="btn sm ghost" onClick={() => setEditing(a)}><Ic name="edit" s={15} />{tt('action.edit')}</button>
                 <button className="btn sm danger" onClick={() => setDeleting(a)}><Ic name="trash" s={15} />{tt('action.delete')}</button>
-              </div>
-            )}
+              </>)}
+            </div>
           </div>
           {a.description && <p className="sub" style={{ marginTop: 8, whiteSpace: 'pre-wrap' }}>{a.description}</p>}
           <p className="sub" style={{ marginTop: 8 }}>
@@ -1052,6 +1055,7 @@ function AppointmentsTab({ p, me, reload }: { p: Project; me: User; reload: () =
         </div>
       ))}
 
+      {calFor && <AddToCalendar a={calFor} projectName={p.name} onClose={() => setCalFor(null)} />}
       {creating && (
         <AppointmentModal
           p={p}

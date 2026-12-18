@@ -54,7 +54,13 @@ export type SendMailNotif = {
   userId?: string
 }
 
-export async function sendMail(to: string, subject: string, layoutOpts: MailLayoutOpts, notif?: SendMailNotif) {
+export async function sendMail(
+  to: string,
+  subject: string,
+  layoutOpts: MailLayoutOpts,
+  notif?: SendMailNotif,
+  attachments?: nodemailer.SendMailOptions['attachments'],
+) {
   if (!env.mailOn || !to || !mailer) return
   if (notif) {
     let prefs = notif.prefs
@@ -73,6 +79,7 @@ export async function sendMail(to: string, subject: string, layoutOpts: MailLayo
       subject,
       html: mailLayout({ title: subject, ...layoutOpts }),
       text: layoutOpts.intro || subject,
+      ...(attachments ? { attachments } : {}),
     })
   } catch (e) {
     logger.error({ err: e }, 'Échec envoi mail')

@@ -1,4 +1,4 @@
-const API = (import.meta.env.VITE_API_URL as string) || 'https://api.planii.app/api'
+export const API = (import.meta.env.VITE_API_URL as string) || 'https://api.planii.app/api'
 const TKEY = 'planii.token'
 
 export const getTok = () => localStorage.getItem(TKEY)

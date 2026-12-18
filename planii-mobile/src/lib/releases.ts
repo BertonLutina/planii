@@ -20,6 +20,15 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.14.0', date: '2026-12-17',
+    title: { fr: 'Ajoutez vos rendez-vous à votre agenda', en: 'Add your appointments to your calendar' },
+    items: [
+      a('Sur chaque rendez-vous, le bouton « Ajouter à l’agenda » l’envoie dans Apple Calendrier, Outlook, Google Agenda, Thunderbird ou Android.', 'On every appointment, the “Add to calendar” button sends it to Apple Calendar, Outlook, Google Calendar, Thunderbird or Android.'),
+      a('Les e-mails de rendez-vous contiennent maintenant un fichier .ics : un clic dans votre messagerie suffit pour l’ajouter à votre agenda.', 'Appointment emails now include an .ics file: one click in your mail app adds it to your calendar.'),
+      a('Un rappel 15 minutes avant est ajouté automatiquement.', 'A reminder 15 minutes before is added automatically.'),
+    ],
+  },
+  {
     version: '1.13.0', date: '2026-12-15',
     title: { fr: 'Des notifications claires : qui a fait quoi', en: 'Clear notifications: who did what' },
     items: [

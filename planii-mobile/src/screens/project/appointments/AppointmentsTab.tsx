@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/ThemeProvider'
 import { radius } from '@/theme/tokens'
 import { errMsg, toastAfterSheet, toastErrAfterSheet } from '../lib/flow'
 import { AppointmentSheet } from './AppointmentSheet'
+import { AddToCalendarSheet } from './AddToCalendarSheet'
 
 /* Onglet « Rendez-vous » — portage de `AppointmentsTab`.
    Le web loge ça dans un onglet à part du projet ; on garde le même découpage,
@@ -34,6 +35,7 @@ export function AppointmentsTab({ p, me, reload }: AppointmentsTabProps) {
   const [editing, setEditing] = useState<Appointment | null>(null)
   const [creating, setCreating] = useState(false)
   const [delFor, setDelFor] = useState<Appointment | null>(null)
+  const [calFor, setCalFor] = useState<Appointment | null>(null)
   const [busy, setBusy] = useState(false)
 
   const closed = p.status === 'done'
@@ -92,16 +94,20 @@ export function AppointmentsTab({ p, me, reload }: AppointmentsTabProps) {
             <Text style={[s.sub, { color: c.muted }]}>
               {t('pd.parts2')} {a.participants.length ? a.participants.map((x) => x.name).join(', ') : '—'}
             </Text>
-            {canEdit(a) && (
-              <View style={s.btns}>
-                <Button label={t('action.edit')} icon="edit" size="sm" onPress={() => setEditing(a)} />
-                <Button label={t('action.delete')} icon="trash" size="sm" variant="danger" onPress={() => setDelFor(a)} />
-              </View>
-            )}
+            <View style={s.btns}>
+              <Button label={t('cal.add')} icon="calendar" size="sm" onPress={() => setCalFor(a)} />
+              {canEdit(a) && (
+                <>
+                  <Button label={t('action.edit')} icon="edit" size="sm" onPress={() => setEditing(a)} />
+                  <Button label={t('action.delete')} icon="trash" size="sm" variant="danger" onPress={() => setDelFor(a)} />
+                </>
+              )}
+            </View>
           </View>
         )}
       />
 
+      <AddToCalendarSheet a={calFor} projectName={p.name} onClose={() => setCalFor(null)} />
       <AppointmentSheet
         open={creating}
         onClose={() => setCreating(false)}
@@ -142,5 +148,5 @@ const s = StyleSheet.create({
   when: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sub: { fontSize: 12.5, lineHeight: 18, flexShrink: 1 },
   desc: { fontSize: 13.5, lineHeight: 19 },
-  btns: { flexDirection: 'row', gap: 8, marginTop: 3 },
+  btns: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 3 },
 })
