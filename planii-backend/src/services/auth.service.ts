@@ -3,6 +3,7 @@ import { env } from '../config/env'
 import { withTransaction } from '../db/pool'
 import { fail } from '../core/http-error'
 import { mt } from '../lib/mail-i18n'
+import { isEmail } from '../lib/email'
 import { newToken, sha256hex, uid } from '../lib/utils'
 import * as PasswordResetModel from '../models/PasswordReset.model'
 import * as UserModel from '../models/User.model'
@@ -30,6 +31,7 @@ export async function register(body: { name?: string; email?: string; password?:
   const email = (body.email || '').trim().toLowerCase()
   const password = body.password || ''
   if (!name || !email || !password) fail(400, 'Nom, email et mot de passe requis')
+  if (!isEmail(email)) fail(400, 'Adresse e-mail invalide : elle doit contenir un « @ » (ex. nom@exemple.com).')
   if (await UserModel.findByEmail(email)) fail(409, 'Cet email est déjà inscrit')
   const job = (body.job || '').trim().slice(0, 60) || null
   const lang = ['fr', 'en', 'nl', 'es', 'pt', 'it', 'el', 'ru', 'sw'].includes(body.lang || '') ? body.lang : 'fr'

@@ -101,6 +101,8 @@ export function Auth({ onAuth, initialMode = 'login', onBack, resetToken = '' }:
   async function submit() {
     setBusy(true)
     try {
+      // Une adresse e-mail contient obligatoirement un « @ » (pas un site web comme nom.be).
+      if ((mode === 'signup' || mode === 'forgot') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) { toastErr(tr('auth.errEmailBad')); return }
       if (mode === 'forgot') {
         await api('POST', '/auth/forgot-password', { email: f.email })
         setSent(true)

@@ -7,6 +7,7 @@ import * as ProjectModel from '../models/Project.model'
 import * as UserModel from '../models/User.model'
 import { assertProjectOpen } from './project.service'
 import { mt, roleText } from '../lib/mail-i18n'
+import { isEmail } from '../lib/email'
 import { sendMail } from './mail.service'
 import { logActivity, notify } from './notification.service'
 
@@ -19,6 +20,8 @@ export async function createInvite(projectId: string, user: DbUser, body: { role
   const role = body.role
   const allowed: Record<string, string[]> = { solo: ['client'], team: ['client', 'provider'], group: ['member'] }
   if (!role || !allowed[p.type].includes(role)) fail(400, 'Rôle invalide pour ce type de projet')
+  const invitedTo = (body.email || '').trim()
+  if (invitedTo && !isEmail(invitedTo)) fail(400, 'Adresse e-mail invalide : elle doit contenir un « @ » (ex. nom@exemple.com).')
   const t = newToken()
   const expires = new Date(Date.now() + env.INVITE_DAYS * 864e5).toISOString()
   const multi = role !== 'client'

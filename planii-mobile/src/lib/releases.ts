@@ -20,6 +20,14 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.19.1', date: '2026-12-21',
+    title: { fr: 'Une vraie adresse e-mail pour s’inscrire', en: 'A real email address to sign up' },
+    items: [
+      f('À l’inscription, l’adresse doit contenir un « @ » : une adresse saisie comme un site web (nom.be) est refusée, sur le web, sur mobile et côté serveur. Même contrôle pour l’adresse d’une invitation.', 'When signing up, the address must contain an “@”: an address typed like a website (name.be) is refused, on web, mobile and on the server. Same check for an invitation’s address.'),
+      f('Un compte créé avec une adresse sans « @ » (queweta.secretariat.be) est corrigé en queweta.secretariat@gmail.com.', 'An account created with an address without “@” (queweta.secretariat.be) is corrected to queweta.secretariat@gmail.com.'),
+    ],
+  },
+  {
     version: '1.19.0', date: '2026-12-21',
     title: { fr: 'Repoussez la date de livraison en un geste', en: 'Push the delivery date back in one tap' },
     items: [

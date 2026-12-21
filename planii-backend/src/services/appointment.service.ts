@@ -5,6 +5,7 @@ import { env } from '../config/env'
 import * as ProjectModel from '../models/Project.model'
 import * as UserModel from '../models/User.model'
 import { mt, mlang } from '../lib/mail-i18n'
+import { EMAIL_RE } from '../lib/email'
 import jwt from 'jsonwebtoken'
 import { sendMail } from './mail.service'
 import { buildIcs, icsFilename } from '../lib/ics'
@@ -25,7 +26,6 @@ function cleanTime(v: unknown) {
   return /^\d{2}:\d{2}$/.test(s) ? s : ''
 }
 
-const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/
 
 /** Adresses valides, en minuscules, sans doublon. Une adresse invalide refuse la requête. */
 function cleanEmails(v: unknown): string[] {
