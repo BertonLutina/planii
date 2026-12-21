@@ -40,6 +40,11 @@ export function projectPoints(p: Project | ProjectSummary): number {
   return 0
 }
 
+/** Ordre du classement : indice du serveur, puis points cumulés en cas d'égalité. */
+export function compareRank(a: { score?: { index: number }; base: number }, b: { score?: { index: number }; base: number }) {
+  return (b.score?.index ?? 0) - (a.score?.index ?? 0) || b.base - a.base
+}
+
 /** Bonus attribué à la meilleure équipe / au meilleur groupe du classement. */
 export const TEAM_BONUS = 50
 

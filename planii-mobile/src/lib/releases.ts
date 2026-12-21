@@ -20,6 +20,16 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.21.0', date: '2026-12-21',
+    title: { fr: 'Un classement plus juste', en: 'A fairer ranking' },
+    items: [
+      a('Le classement des équipes ne compte plus seulement les tâches terminées : il suit un indice sur 100 fait de la production (40 %), de la fiabilité (30 %), de la régularité (15 %) et de la collaboration (15 %).', 'Team ranking no longer just counts finished tasks: it follows a score out of 100 made of output (40%), reliability (30%), regularity (15%) and teamwork (15%).'),
+      a('Chaque tâche terminée pèse selon sa priorité, son effort estimé et sa ponctualité ; le travail récent compte plus que l’ancien, et une tâche rouverte fait perdre des points.', 'Each finished task is weighted by its priority, estimated effort and timeliness; recent work counts more than old work, and a reopened task costs points.'),
+      a('Une grande équipe n’écrase plus une petite : la production est ramenée à la taille de l’équipe, et une équipe où une seule personne travaille perd sur la collaboration.', 'A big team no longer crushes a small one: output is scaled to team size, and a team where only one person works loses on teamwork.'),
+      a('Chaque ligne du classement détaille les 4 mesures pour comprendre pourquoi une équipe est devant. Le niveau (🥉🥈🥇) reste basé sur les points cumulés.', 'Each ranking row details the 4 measures so you can see why a team is ahead. The level (🥉🥈🥇) is still based on cumulative points.'),
+    ],
+  },
+  {
     version: '1.20.0', date: '2026-12-21',
     title: { fr: 'Renvoyer l’e-mail d’un rendez-vous', en: 'Resend an appointment email' },
     items: [

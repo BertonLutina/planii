@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg'
+import { teamScores } from './ranking.service'
 import { q, one, many, pool } from '../db/pool'
 import { env } from '../config/env'
 import { uid, slugStatus } from '../lib/utils'
@@ -203,6 +204,7 @@ export async function projectDetail(p: DbProject, userId: string, opts: { includ
     taskCount: Number(counts.total) || 0,
     doneCount: Number(counts.done) || 0,
     totalPoints: Number(counts.points) || 0,
+    score: (await teamScores([{ id: p.id, created_at: p.created_at, memberCount: members.length }])).get(p.id),
     polls,
     appointments,
     activity,
@@ -332,7 +334,9 @@ export async function listProjects(userId: string, query: Record<string, unknown
 
   if (!paginate) {
     const rows = await many(select, vals)
+    const scores = await teamScores(rows as { id: string; created_at?: Date | string | null; memberCount?: number }[])
     for (const row of rows) {
+      row.score = scores.get(row.id)
       row.imageUrl = row.image_url || null
       if (!row.labelId) {
         row.labelId = fallback.id
@@ -347,7 +351,9 @@ export async function listProjects(userId: string, query: Record<string, unknown
   const countRow = await one<{ c: number }>(`SELECT count(*)::int AS c ${where}`, vals)
   const total = Number(countRow.c) || 0
   const rows = await many(`${select} LIMIT ${limit} OFFSET ${offset}`, vals)
+  const scores = await teamScores(rows as { id: string; created_at?: Date | string | null; memberCount?: number }[])
   for (const row of rows) {
+    row.score = scores.get(row.id)
     row.imageUrl = row.image_url || null
     if (!row.labelId) {
       row.labelId = fallback.id

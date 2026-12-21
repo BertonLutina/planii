@@ -31,7 +31,7 @@ export function RankRow({ r, mine = false, onPress }: RankRowProps) {
       onPress={() => onPress(r.p.id)}
       accessibilityRole="button"
       accessibilityLabel={
-        `${r.rank}. ${r.p.name} — ${r.total} points, ${t('lb.level').toLowerCase()} ${r.level}`
+        `${r.rank}. ${r.p.name} — ${t('lb.index').toLowerCase()} ${r.score?.index ?? 0}/100, ${t('lb.level').toLowerCase()} ${r.level}`
         + (r.bonus > 0 ? ` — +${r.bonus} ${t('lb.bonus')}` : '')
       }
       style={({ pressed }) => [
@@ -54,6 +54,16 @@ export function RankRow({ r, mine = false, onPress }: RankRowProps) {
         <Text numberOfLines={1} style={[s.sub, { color: c.muted }]}>
           {TYPE_LABEL[r.p.type]} · {t('lb.level')} {r.level}
         </Text>
+        {r.score && r.score.counted > 0 ? (
+          <View style={s.meas}>
+            {([['prod', r.score.production], ['rel', r.score.reliability], ['reg', r.score.regularity], ['col', r.score.collaboration]] as const).map(([k, v]) => (
+              <View key={k} style={s.meas1} accessible accessibilityLabel={`${t('lb.m.' + k)} ${Math.round(v * 100)}`}>
+                <Text numberOfLines={1} style={[s.measTxt, { color: c.muted }]}>{t('lb.m.' + k)} <Text style={{ color: c.text, fontWeight: '700' }}>{Math.round(v * 100)}</Text></Text>
+                <View style={[s.bar, { backgroundColor: c.line }]}><View style={[s.barIn, { width: `${Math.round(v * 100)}%`, backgroundColor: c.accent }]} /></View>
+              </View>
+            ))}
+          </View>
+        ) : <Text numberOfLines={1} style={[s.sub, { color: c.muted }]}>{t('lb.none')}</Text>}
         {(mine || r.bonus > 0) && (
           <View style={s.tags}>
             {mine && <Pill label={ROLE_LABEL.owner} tone="accent" />}
@@ -63,8 +73,8 @@ export function RankRow({ r, mine = false, onPress }: RankRowProps) {
       </View>
 
       <View style={s.pts}>
-        <Text style={[s.ptsN, { color: c.text }]}>{r.total}</Text>
-        <Text style={[s.ptsU, { color: c.muted }]}>pts</Text>
+        <Text style={[s.ptsN, { color: c.text }]}>{r.score?.index ?? 0}</Text>
+        <Text style={[s.ptsU, { color: c.muted }]}>/100</Text>
       </View>
     </Pressable>
   )
@@ -85,6 +95,11 @@ const s = StyleSheet.create({
   info: { flex: 1, minWidth: 0 },
   name: { fontSize: 15, fontWeight: '700', letterSpacing: -0.2 },
   sub: { fontSize: 12.5, marginTop: 2 },
+  meas: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  meas1: { width: '47%', gap: 2 },
+  measTxt: { fontSize: 11.5 },
+  bar: { height: 4, borderRadius: 99, overflow: 'hidden' },
+  barIn: { height: 4, borderRadius: 99 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   pts: { alignItems: 'flex-end', minWidth: 42 },
   ptsN: { fontSize: 18, fontWeight: '800', letterSpacing: -0.4 },

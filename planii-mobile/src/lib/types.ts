@@ -187,6 +187,7 @@ export interface ProjectSummary {
   taskCount: number
   doneCount: number
   totalPoints?: number
+  score?: TeamScore
   position?: number | null
 }
 
@@ -273,4 +274,15 @@ export interface TaskAttachmentList {
   quotaBytes: number
   maxFileBytes: number
   accept: string[]
+}
+
+/** Indice de classement calculé par le serveur (voir planii-backend/src/lib/ranking.ts). */
+export interface TeamScore {
+  index: number
+  production: number
+  reliability: number
+  regularity: number
+  collaboration: number
+  rework: number
+  counted: number
 }

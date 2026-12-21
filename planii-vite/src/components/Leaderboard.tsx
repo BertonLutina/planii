@@ -1,5 +1,5 @@
 import { useProjectSummaries } from '@/lib/useProjects'
-import { projectPoints, levelOf, TEAM_BONUS } from '@/lib/points'
+import { projectPoints, levelOf, compareRank, TEAM_BONUS } from '@/lib/points'
 import { TYPE_LABEL } from '@/lib/dates'
 import { Ic } from './Icon'
 import { useI18n, t as tt } from '@/lib/i18n'
@@ -10,9 +10,9 @@ export function Leaderboard({ onOpen }: { onOpen: (id: string) => void }) {
   if (!projects) return <div className="empty">{tt('common.loading')}</div>
   if (projects.length === 0) return <div className="empty"><div className="big"><Ic name="trophy" s={30} c="var(--gold)" /></div>{tr('lb.empty')}</div>
 
-  const ranked = projects.map((p) => ({ p, base: projectPoints(p) })).sort((a, b) => b.base - a.base)
+  const ranked = projects.map((p) => ({ p, base: projectPoints(p), score: p.score })).sort(compareRank)
   // La meilleure équipe reçoit un vrai bonus (seulement s'il y a une compétition et des points).
-  const bonusWon = ranked.length > 1 && ranked[0].base > 0
+  const bonusWon = ranked.length > 1 && (ranked[0].score?.index ?? 0) > 0
 
   return (
     <div>
@@ -30,8 +30,18 @@ export function Leaderboard({ onOpen }: { onOpen: (id: string) => void }) {
                 {TYPE_LABEL[r.p.type]} · {tr('lb.level')} {l.level} {l.medal}
                 {bonus > 0 && <span className="bonus-tag"><Ic name="sparkles" s={12} c="var(--gold)" /> +{bonus} {tr('lb.bonus')}</span>}
               </div>
+              {r.score && r.score.counted > 0 ? (
+                <div className="lb-meas">
+                  {([['prod', r.score.production], ['rel', r.score.reliability], ['reg', r.score.regularity], ['col', r.score.collaboration]] as const).map(([k, v]) => (
+                    <span key={k} className="lb-m" title={tr('lb.h.' + k)}>
+                      {tr('lb.m.' + k)} <b>{Math.round(v * 100)}</b>
+                      <i className="lb-bar"><i style={{ width: Math.round(v * 100) + '%' }} /></i>
+                    </span>
+                  ))}
+                </div>
+              ) : <div className="sc">{tr('lb.none')}</div>}
             </div>
-            <div className="rank-pts">{total}<span>pts</span></div>
+            <div className="rank-pts" title={tr('lb.index')}>{r.score?.index ?? 0}<span>/100</span></div>
           </div>
         )
       })}

@@ -15,8 +15,9 @@ import { rankProjects } from '@/screens/leaderboard/rank'
 import { useTheme } from '@/theme/ThemeProvider'
 
 /* Classement — portage de `Leaderboard` (planii-vite/src/components/Leaderboard.tsx).
-   Ce sont bien les *projets* qui sont classés, sur leurs points de tâches
-   terminées (`@/lib/points`), pas les personnes : même agrégation que le web.
+   Ce sont bien les *projets* qui sont classés, sur l'indice 0–100 calculé par
+   le serveur (production, fiabilité, régularité, collaboration), pas les
+   personnes : même agrégation que le web.
    Pas de podium en trois colonnes — à 320 px il écrase les noms ; une liste
    ordonnée reste lisible et se prolonge naturellement au-delà du top 3. */
 
