@@ -7,9 +7,10 @@ import { MicInput, MicTextarea } from './Mic'
 import type { User, PaginatedResponse } from '@/lib/types'
 import { LoadMoreButton } from '@/lib/usePagination'
 import { Ic } from './Icon'
+import { MailTemplates } from './MailTemplates'
 import { t as tt, trTerm, getLang } from '@/lib/i18n'
 
-type Section = 'dash' | 'users' | 'tasks' | 'projects' | 'admins' | 'audit' | 'mail'
+type Section = 'dash' | 'users' | 'tasks' | 'projects' | 'admins' | 'audit' | 'mail' | 'mailtpl'
 
 interface AStats {
   users: number; projects: number; projectsActive: number; tasks: number; tasksDone: number; tasksOpen: number; tasksOverdue: number
@@ -52,7 +53,7 @@ function VBars({ data }: { data: { label: string; value: number; color?: string 
   )
 }
 
-const AUDIT_LABEL: Record<string, string> = new Proxy({}, { get: (_o, k) => ({ delete_user: tt('ad.aDelUser'), delete_project: tt('ad.aDelProj'), grant_admin: tt('ad.aGrant'), revoke_admin: tt('ad.aRevoke'), task_priority: tt('ad.aPrio') } as Record<string, string>)[String(k)] }) as Record<string, string>
+const AUDIT_LABEL: Record<string, string> = new Proxy({}, { get: (_o, k) => ({ delete_user: tt('ad.aDelUser'), delete_project: tt('ad.aDelProj'), grant_admin: tt('ad.aGrant'), revoke_admin: tt('ad.aRevoke'), task_priority: tt('ad.aPrio'), mail_template: tt('ad.mailtpl'), mail_template_reset: tt('ad.mailtpl'), mail_template_test: tt('ad.mailtpl') } as Record<string, string>)[String(k)] }) as Record<string, string>
 const AUDIT_ICON: Record<string, string> = {
   delete_user: 'trash', delete_project: 'trash', grant_admin: 'shield', revoke_admin: 'user', task_priority: 'flag',
 }
@@ -62,7 +63,7 @@ export function Admin({ me }: { me: User }) {
   const isSuper = !!me.superAdmin
   const segs: [Section, string, string][] = [
     ['dash', 'chart-bar', tt('ad.dash')], ['users', 'user', tt('ad.users')], ['tasks', 'check', tt('ad.tasks')], ['projects', 'folder', tt('ad.projects')],
-    ...(isSuper ? [['admins', 'shield', tt('ad.admins')], ['mail', 'inbox', tt('ad.mail')], ['audit', 'list', tt('ad.audit')]] as [Section, string, string][] : []),
+    ...(isSuper ? [['admins', 'shield', tt('ad.admins')], ['mail', 'inbox', tt('ad.mail')], ['mailtpl', 'edit', tt('ad.mailtpl')], ['audit', 'list', tt('ad.audit')]] as [Section, string, string][] : []),
   ]
   return (
     <div className="admin-page">
@@ -75,6 +76,7 @@ export function Admin({ me }: { me: User }) {
       {sec === 'projects' && <Projects />}
       {sec === 'admins' && isSuper && <Users me={me} isSuper adminsOnly />}
       {sec === 'mail' && isSuper && <Mailbox />}
+      {sec === 'mailtpl' && isSuper && <MailTemplates />}
       {sec === 'audit' && isSuper && <Audit />}
     </div>
   )

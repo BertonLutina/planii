@@ -4,7 +4,7 @@ import { fail } from '../core/http-error'
 import { env } from '../config/env'
 import * as ProjectModel from '../models/Project.model'
 import * as UserModel from '../models/User.model'
-import { mt } from '../lib/mail-i18n'
+import { mt, mlang } from '../lib/mail-i18n'
 import jwt from 'jsonwebtoken'
 import { sendMail } from './mail.service'
 import { buildIcs, icsFilename } from '../lib/ics'
@@ -54,11 +54,14 @@ function cleanDate(v: unknown) {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''
 }
 
-function formatSlot(date: string, start: string, end: string) {
+const MAIL_LOCALES: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', nl: 'nl-NL', es: 'es-ES', pt: 'pt-PT', it: 'it-IT', el: 'el-GR', ru: 'ru-RU', sw: 'sw-KE' }
+
+/** Date et créneau ; `lang` = langue du destinataire (français par défaut pour les notifications dans l'appli). */
+function formatSlot(date: string, start: string, end: string, lang: string | null | undefined = 'fr') {
   const d = new Date(date + 'T12:00:00')
   const label = Number.isNaN(d.getTime())
     ? date
-    : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    : d.toLocaleDateString(MAIL_LOCALES[mlang(lang)], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return `${label} · ${start} – ${end}`
 }
 
@@ -104,7 +107,7 @@ async function sendAppointmentMails({
   const rowsFor = (l?: string | null): ([string, string] | null)[] => [
     [mt(l, 'r.project'), project.name],
     [mt(l, 'r.title'), appointment.title],
-    [mt(l, 'r.slot'), slot],
+    [mt(l, 'r.slot'), formatSlot(appointment.date, appointment.timeStart, appointment.timeEnd, l)],
     appointment.description ? [mt(l, 'r.desc'), appointment.description] : null,
     [mt(l, 'r.organizer'), actor.name],
   ]
@@ -115,7 +118,7 @@ async function sendAppointmentMails({
     await sendMail(p.email, mt(p.lang, mkey + '.s', { title: appointment.title }), {
       intro: mt(p.lang, mkey + '.i', { actor: actor.name, project: project.name }),
       rows: rowsFor(p.lang),
-      ctaText: mt(p.lang, 'cta'),
+      lang: p.lang, ctaText: mt(p.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key, userId: p.id, prefs: p.email_notifs }, attachments)
     if (p.id !== actor.id && kind !== 'cancelled') {
@@ -134,7 +137,7 @@ async function sendAppointmentMails({
     await sendMail(email, mt(actor.lang, mkey + '.s', { title: appointment.title }), {
       intro: mt(actor.lang, mkey + '.i', { actor: actor.name, project: project.name }),
       rows: rowsFor(actor.lang),
-      ctaText: mt(actor.lang, 'cta'),
+      lang: actor.lang, ctaText: mt(actor.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, undefined, attachments)
   }

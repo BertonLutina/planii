@@ -20,6 +20,15 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.18.0', date: '2026-12-21',
+    title: { fr: 'Des e-mails dans la langue de chacun, modifiables par l’admin', en: 'Emails in everyone’s language, editable by the admin' },
+    items: [
+      a('Nouvelle page « Modèles d’e-mails » dans l’espace admin (super-admin) : tous les e-mails de Planii, dans les 9 langues. On modifie un texte, on voit l’aperçu en direct, on enregistre, ou on s’envoie un e-mail de test.', 'New “Email templates” page in the admin space (super-admin): every Planii email, in all 9 languages. Edit a text, see the live preview, save it, or send yourself a test email.', 'web'),
+      c('Chaque personne reçoit ses e-mails dans la langue de son compte : néerlandais, espagnol, portugais, italien, grec, russe et swahili n’affichent plus de texte en anglais ni en français.', 'Everyone gets their emails in the language of their account: Dutch, Spanish, Portuguese, Italian, Greek, Russian and Swahili no longer show English or French text.'),
+      f('Le pied de page des e-mails, les statuts par défaut, les rôles (client, prestataire, membre) et la date des rendez-vous étaient restés en français ; ils suivent maintenant la langue du destinataire.', 'The email footer, the default statuses, the roles (client, provider, member) and the appointment date were stuck in French; they now follow the recipient’s language.'),
+    ],
+  },
+  {
     version: '1.17.0', date: '2026-12-21',
     title: { fr: 'Suivez les tâches que vous avez attribuées', en: 'Follow the tasks you assigned' },
     items: [

@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import * as AdminController from '../controllers/Admin.controller'
 import { validate } from '../middleware/validate'
-import { adminSetAdminSchema, adminMailSendSchema, adminMailReplySchema, adminPrioritySchema } from '../schemas'
+import { adminSetAdminSchema, adminMailSendSchema, adminMailReplySchema, adminPrioritySchema, adminMailTemplateSchema, adminMailTemplatePreviewSchema } from '../schemas'
 
 export function adminRoutes() {
   const r = Router()
@@ -14,6 +14,11 @@ export function adminRoutes() {
   r.get('/admin/mail/:uid', ...AdminController.readMail)
   r.post('/admin/mail/send', validate(adminMailSendSchema), ...AdminController.sendMail)
   r.post('/admin/mail/:uid/reply', validate(adminMailReplySchema), ...AdminController.replyMail)
+  r.get('/admin/mail-templates', ...AdminController.listMailTemplates)
+  r.put('/admin/mail-templates/:lang/:key', validate(adminMailTemplateSchema), ...AdminController.saveMailTemplate)
+  r.delete('/admin/mail-templates/:lang/:key', ...AdminController.resetMailTemplate)
+  r.post('/admin/mail-templates/:id/preview', validate(adminMailTemplatePreviewSchema), ...AdminController.previewMailTemplate)
+  r.post('/admin/mail-templates/:id/test', validate(adminMailTemplatePreviewSchema), ...AdminController.testMailTemplate)
   r.get('/admin/tasks', ...AdminController.listTasks)
   r.patch('/admin/tasks/:id/priority', validate(adminPrioritySchema), ...AdminController.setTaskPriority)
   r.get('/admin/projects', ...AdminController.listProjects)

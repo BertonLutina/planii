@@ -23,7 +23,7 @@ export async function runDeadlineReminders() {
     await sendMail(t.email, mt(t.lang, 'remind.s', { title: t.title }), {
       intro: mt(t.lang, 'remind.i', { title: t.title, project: t.project_name }),
       rows: [[mt(t.lang, 'r.project'), t.project_name], [mt(t.lang, 'r.due'), t.due], [mt(t.lang, 'r.priority'), 'P' + (t.priority || 6)]],
-      ctaText: mt(t.lang, 'cta'),
+      lang: t.lang, ctaText: mt(t.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'remind', userId: t.assignee_id, prefs: t.email_notifs })
     await notify(t.assignee_id, 'deadline', `Échéance demain : ${t.title}`, `Projet « ${t.project_name} »`, { projectId: t.project_id, target: t.title })
@@ -51,7 +51,7 @@ export async function runDeadlineReminders() {
     await sendMail(t.assignee_email, mt(t.assignee_lang, 'late.s', { title: t.title }), {
       intro: mt(t.assignee_lang, 'late.i', { title: t.title, project: t.project_name }),
       rows: rowsFor(t.assignee_lang),
-      ctaText: mt(t.assignee_lang, 'cta'),
+      lang: t.assignee_lang, ctaText: mt(t.assignee_lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'late', userId: t.assignee_id, prefs: t.assignee_notifs })
     await notify(t.assignee_id, 'task_overdue', `Tâche en retard : ${t.title}`, `Projet « ${t.project_name} »`, { projectId: t.project_id, target: t.title })
@@ -60,7 +60,7 @@ export async function runDeadlineReminders() {
       await sendMail(manager.email, mt(manager.lang, 'lateMgr.s', { project: t.project_name }), {
         intro: mt(manager.lang, 'lateMgr.i', { assignee: t.assignee_name, title: t.title }),
         rows: rowsFor(manager.lang),
-        ctaText: mt(manager.lang, 'cta'),
+        lang: manager.lang, ctaText: mt(manager.lang, 'cta'),
         ctaUrl: env.webUrl,
       }, { key: 'lateMgr', userId: manager.id, prefs: manager.email_notifs })
     }

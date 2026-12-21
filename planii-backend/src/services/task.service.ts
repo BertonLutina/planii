@@ -10,7 +10,7 @@ import * as TaskView from '../views/Task.view'
 import { assertProjectOpen, ensureProjectStatuses, sendTaskAssignmentMails, enrichTasks } from './project.service'
 import { logActivity, recordTaskEvent, notify, notifyProject, bump } from './notification.service'
 import { removeFiles } from './attachment.service'
-import { mt } from '../lib/mail-i18n'
+import { mt, statusText } from '../lib/mail-i18n'
 import { sendMail } from './mail.service'
 import { sendCreatorFollowMail } from './task-follow.service'
 
@@ -33,21 +33,24 @@ async function sendTaskStatusMail({
   task,
   actor,
   assigneeId,
+  statusKey,
   statusLabel,
 }: {
   project: TaskMailProject
   task: TaskMailTask
   actor: TaskMailActor
   assigneeId: string | null
+  statusKey: string
   statusLabel: string
 }) {
   if (!assigneeId) return
   const assignee = await UserModel.findById(assigneeId)
   if (!assignee?.email) return
+  const statusShown = statusText(assignee.lang, statusKey, statusLabel)
   await sendMail(assignee.email, mt(assignee.lang, 'tStatus.s', { title: task.title }), {
-    intro: mt(assignee.lang, 'tStatus.i', { actor: actor.name, title: task.title, status: statusLabel, project: project.name }),
-    rows: taskMailRows(assignee.lang, project, task, [[mt(assignee.lang, 'r.status'), statusLabel]]),
-    ctaText: mt(assignee.lang, 'cta'),
+    intro: mt(assignee.lang, 'tStatus.i', { actor: actor.name, title: task.title, status: statusShown, project: project.name }),
+    rows: taskMailRows(assignee.lang, project, task, [[mt(assignee.lang, 'r.status'), statusShown]]),
+    lang: assignee.lang, ctaText: mt(assignee.lang, 'cta'),
     ctaUrl: env.webUrl,
   }, { key: 'tStatus', userId: assignee.id, prefs: assignee.email_notifs })
 }
@@ -69,7 +72,7 @@ async function sendTaskTransferMails({
     await sendMail(toUser.email, mt(toUser.lang, 'tTransferReceived.s', { title: task.title }), {
       intro: mt(toUser.lang, 'tTransferReceived.i', { actor: actor.name, title: task.title, project: project.name }),
       rows: taskMailRows(toUser.lang, project, task, [[mt(toUser.lang, 'r.assignee'), toUser.name], [mt(toUser.lang, 'r.transferredBy'), actor.name]]),
-      ctaText: mt(toUser.lang, 'cta'),
+      lang: toUser.lang, ctaText: mt(toUser.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'tTransferReceived', userId: toUser.id, prefs: toUser.email_notifs })
   }
@@ -77,7 +80,7 @@ async function sendTaskTransferMails({
     await sendMail(actor.email, mt(actor.lang, 'tTransferConfirmed.s', { title: task.title }), {
       intro: mt(actor.lang, 'tTransferConfirmed.i', { title: task.title, assignee: toUser.name, project: project.name }),
       rows: taskMailRows(actor.lang, project, task, [[mt(actor.lang, 'r.assignee'), toUser.name]]),
-      ctaText: mt(actor.lang, 'cta'),
+      lang: actor.lang, ctaText: mt(actor.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key: 'tTransferConfirmed', userId: actor.id, prefs: actor.email_notifs })
   }
@@ -140,7 +143,7 @@ export async function createTask(projectId: string, user: DbUser, body: Record<s
         if (!manager.email || manager.id === user.id) continue
         const L = manager.lang
         const rows: ([string, string] | null)[] = [[mt(L, 'r.project'), p.name], [mt(L, 'r.priority'), 'P' + prio], type ? [mt(L, 'r.type'), type] : null, body.due ? [mt(L, 'r.due'), body.due as string] : null]
-        await sendMail(manager.email, mt(L, 'tNew.s', { project: p.name, title }), { intro: mt(L, 'tNew.i', { actor: user.name, project: p.name }), rows, ctaText: mt(L, 'cta'), ctaUrl: env.webUrl }, { key: 'tNew', userId: manager.id, prefs: manager.email_notifs })
+        await sendMail(manager.email, mt(L, 'tNew.s', { project: p.name, title }), { intro: mt(L, 'tNew.i', { actor: user.name, project: p.name }), rows, lang: L, ctaText: mt(L, 'cta'), ctaUrl: env.webUrl }, { key: 'tNew', userId: manager.id, prefs: manager.email_notifs })
       }
     }
   })().catch((e) => console.error('mail task_created', (e as Error).message))
@@ -270,8 +273,8 @@ export async function updateTask(taskId: string, user: DbUser, body: Record<stri
       await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'transfer', vars: { to: toUser?.name || '' }, skipIds: [transferredTo] })
     } else if (nextStatus !== (t.status_key || 'todo')) {
       const label = String((statuses.find((s) => s.key === nextStatus) || {}).label || nextStatus)
-      await sendTaskStatusMail({ project: p!, task: { id: t.id, title: t.title, priority: t.priority, due: t.due }, actor: user, assigneeId: t.assignee_id, statusLabel: label })
-      await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'status', vars: { status: label }, skipIds: [t.assignee_id] })
+      await sendTaskStatusMail({ project: p!, task: { id: t.id, title: t.title, priority: t.priority, due: t.due }, actor: user, assigneeId: t.assignee_id, statusKey: nextStatus, statusLabel: label })
+      await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'status', vars: { status: label, statusKey: nextStatus }, skipIds: [t.assignee_id] })
     }
   }
 
@@ -363,7 +366,7 @@ export async function remindTask(taskId: string, user: DbUser) {
   await sendMail(assignee.email, mt(L, 'relance.s', { title: t.title }), {
     intro: mt(L, 'relance.i', { actor: user.name, title: t.title, project: p!.name }),
     rows,
-    ctaText: mt(L, 'cta'),
+    lang: L, ctaText: mt(L, 'cta'),
     ctaUrl: env.webUrl,
   }, { key: 'relance', userId: assignee.id, prefs: assignee.email_notifs })
   await notify(assignee.id, 'task_reminder', `Relance : ${t.title}`, `${user.name} vous a relancé.`,

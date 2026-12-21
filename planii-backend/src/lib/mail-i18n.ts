@@ -1,5 +1,6 @@
 /** i18n des mails transactionnels — la langue est celle du DESTINATAIRE (users.lang).
- *  mt(lang, clé, vars) remplace {var}. Repli : en → fr → clé. */
+ *  mt(lang, clé, vars) remplace {var}. Les 9 langues ont toutes les clés (test) ; les textes peuvent être
+ *  personnalisés par langue depuis l’espace admin (mail_templates). Repli de sécurité : en → fr → clé. */
 
 export type MLang = 'fr' | 'en' | 'nl' | 'es' | 'pt' | 'it' | 'el' | 'ru' | 'sw'
 export const M_LANGS: MLang[] = ['fr', 'en', 'nl', 'es', 'pt', 'it', 'el', 'ru', 'sw']
@@ -38,6 +39,17 @@ const fr: D = {
   'pwChanged.footer': 'Si ce n’était pas vous, réinitialisez immédiatement votre mot de passe depuis l’écran de connexion et vérifiez la sécurité de votre boîte mail.',
   'pwResetSocial.s': 'Connexion à votre compte Planii',
   'pwResetSocial.i': 'Ce compte se connecte avec Google, Microsoft, LinkedIn ou Yahoo — il n’a pas de mot de passe à réinitialiser. Utilisez le bouton du fournisseur sur l’écran de connexion.',
+  'footer': 'Vous recevez cet e-mail car vous utilisez Planii.',
+  'r.email': 'E-mail',
+  'role.owner': 'Propriétaire',
+  'role.member': 'Membre',
+  'role.client': 'Client',
+  'role.provider': 'Prestataire',
+  'st.todo': 'À faire',
+  'st.in_progress': 'En cours',
+  'st.review': 'Revu',
+  'st.transferred': 'Transféré',
+  'st.done': 'Terminé',
 }
 const en: D = {
   cta: 'Open Planii',
@@ -72,6 +84,17 @@ const en: D = {
   'pwChanged.footer': 'If this was not you, reset your password right away from the sign-in screen and check the security of your mailbox.',
   'pwResetSocial.s': 'Signing in to your Planii account',
   'pwResetSocial.i': 'This account signs in with Google, Microsoft, LinkedIn or Yahoo — there is no password to reset. Use the provider button on the sign-in screen.',
+  'footer': 'You are receiving this email because you use Planii.',
+  'r.email': 'Email',
+  'role.owner': 'Owner',
+  'role.member': 'Member',
+  'role.client': 'Client',
+  'role.provider': 'Provider',
+  'st.todo': 'To do',
+  'st.in_progress': 'In progress',
+  'st.review': 'Reviewed',
+  'st.transferred': 'Transferred',
+  'st.done': 'Done',
 }
 const nl: D = {
   cta: 'Planii openen',
@@ -97,6 +120,37 @@ const nl: D = {
   'pwReset.footer': 'Als jij dit niet hebt gevraagd, negeer deze e-mail. Je wachtwoord blijft ongewijzigd.',
   'pwResetSocial.s': 'Inloggen op je Planii-account',
   'pwResetSocial.i': 'Dit account logt in met Google, Microsoft, LinkedIn of Yahoo — er is geen wachtwoord om te resetten. Gebruik de knop van de provider op het inlogscherm.',
+  'r.status': 'Status',
+  'tFollow.s': 'Update: {title}',
+  'tFollow.i': '{actor} {what} — taak “{title}” in het project “{project}”.',
+  'tf.by': 'Door',
+  'tf.comment.label': 'Opmerking',
+  'tf.status': 'heeft de status gewijzigd naar “{status}”',
+  'tf.done': 'heeft de taak afgerond',
+  'tf.comment': 'heeft een opmerking geschreven',
+  'tf.priority': 'heeft de prioriteit gewijzigd naar P{n}',
+  'tf.hours': 'heeft de uren bijgewerkt',
+  'tf.transfer': 'heeft de taak overgedragen aan {to}',
+  'tf.file': 'heeft het bestand “{name}” toegevoegd',
+  'tf.edit': 'heeft de taak gewijzigd',
+  'tStatus.s': 'Status gewijzigd: {title}',
+  'tStatus.i': '{actor} heeft de taak “{title}” verplaatst naar “{status}” in het project “{project}”.',
+  'apptDel.s': 'Afspraak geannuleerd: {title}',
+  'apptDel.i': '{actor} heeft een afspraak in het project “{project}” geannuleerd. De afspraak wordt uit je agenda verwijderd als je het bijgevoegde bestand opent.',
+  'pwChanged.s': 'Je Planii-wachtwoord is gewijzigd',
+  'pwChanged.i': 'Het wachtwoord van je Planii-account is zojuist gewijzigd en je andere apparaten zijn afgemeld.',
+  'pwChanged.footer': 'Als jij dit niet was, stel dan meteen je wachtwoord opnieuw in via het inlogscherm en controleer de beveiliging van je mailbox.',
+  'footer': 'Je ontvangt deze e-mail omdat je Planii gebruikt.',
+  'r.email': 'E-mail',
+  'role.owner': 'Eigenaar',
+  'role.member': 'Lid',
+  'role.client': 'Klant',
+  'role.provider': 'Dienstverlener',
+  'st.todo': 'Te doen',
+  'st.in_progress': 'Bezig',
+  'st.review': 'Nagekeken',
+  'st.transferred': 'Overgedragen',
+  'st.done': 'Afgerond',
 }
 const es: D = {
   cta: 'Abrir Planii',
@@ -122,6 +176,37 @@ const es: D = {
   'pwReset.footer': 'Si no has hecho esta solicitud, ignora este correo. Tu contraseña no cambia.',
   'pwResetSocial.s': 'Acceso a tu cuenta Planii',
   'pwResetSocial.i': 'Esta cuenta entra con Google, Microsoft, LinkedIn o Yahoo — no hay contraseña que restablecer. Usa el botón del proveedor en la pantalla de inicio de sesión.',
+  'r.status': 'Estado',
+  'tFollow.s': 'Seguimiento: {title}',
+  'tFollow.i': '{actor} {what} — tarea «{title}» del proyecto «{project}».',
+  'tf.by': 'Por',
+  'tf.comment.label': 'Comentario',
+  'tf.status': 'cambió el estado a «{status}»',
+  'tf.done': 'terminó la tarea',
+  'tf.comment': 'escribió un comentario',
+  'tf.priority': 'cambió la prioridad a P{n}',
+  'tf.hours': 'actualizó las horas',
+  'tf.transfer': 'transfirió la tarea a {to}',
+  'tf.file': 'añadió el archivo «{name}»',
+  'tf.edit': 'modificó la tarea',
+  'tStatus.s': 'Estado modificado: {title}',
+  'tStatus.i': '{actor} movió la tarea «{title}» a «{status}» en el proyecto «{project}».',
+  'apptDel.s': 'Cita cancelada: {title}',
+  'apptDel.i': '{actor} canceló una cita del proyecto «{project}». Se quitará de tu calendario si abres el archivo adjunto.',
+  'pwChanged.s': 'Tu contraseña de Planii ha sido modificada',
+  'pwChanged.i': 'La contraseña de tu cuenta Planii acaba de modificarse y tus otros dispositivos se han desconectado.',
+  'pwChanged.footer': 'Si no fuiste tú, restablece de inmediato tu contraseña desde la pantalla de inicio de sesión y revisa la seguridad de tu correo.',
+  'footer': 'Recibes este correo porque usas Planii.',
+  'r.email': 'Correo electrónico',
+  'role.owner': 'Propietario',
+  'role.member': 'Miembro',
+  'role.client': 'Cliente',
+  'role.provider': 'Proveedor',
+  'st.todo': 'Por hacer',
+  'st.in_progress': 'En curso',
+  'st.review': 'Revisado',
+  'st.transferred': 'Transferido',
+  'st.done': 'Terminado',
 }
 const pt: D = {
   cta: 'Abrir Planii',
@@ -147,6 +232,37 @@ const pt: D = {
   'pwReset.footer': 'Se não fizeste este pedido, ignora este e-mail. A tua palavra-passe permanece inalterada.',
   'pwResetSocial.s': 'Aceder à tua conta Planii',
   'pwResetSocial.i': 'Esta conta entra com Google, Microsoft, LinkedIn ou Yahoo — não há palavra-passe para redefinir. Usa o botão do fornecedor no ecrã de início de sessão.',
+  'r.status': 'Estado',
+  'tFollow.s': 'Acompanhamento: {title}',
+  'tFollow.i': '{actor} {what} — tarefa «{title}» do projeto «{project}».',
+  'tf.by': 'Por',
+  'tf.comment.label': 'Comentário',
+  'tf.status': 'alterou o estado para «{status}»',
+  'tf.done': 'concluiu a tarefa',
+  'tf.comment': 'escreveu um comentário',
+  'tf.priority': 'alterou a prioridade para P{n}',
+  'tf.hours': 'atualizou as horas',
+  'tf.transfer': 'transferiu a tarefa para {to}',
+  'tf.file': 'adicionou o ficheiro «{name}»',
+  'tf.edit': 'modificou a tarefa',
+  'tStatus.s': 'Estado alterado: {title}',
+  'tStatus.i': '{actor} moveu a tarefa «{title}» para «{status}» no projeto «{project}».',
+  'apptDel.s': 'Reunião cancelada: {title}',
+  'apptDel.i': '{actor} cancelou uma reunião do projeto «{project}». Será removida da tua agenda se abrires o ficheiro anexo.',
+  'pwChanged.s': 'A tua palavra-passe do Planii foi alterada',
+  'pwChanged.i': 'A palavra-passe da tua conta Planii acabou de ser alterada e os teus outros dispositivos foram desligados.',
+  'pwChanged.footer': 'Se não foste tu, redefine imediatamente a palavra-passe no ecrã de início de sessão e verifica a segurança da tua caixa de correio.',
+  'footer': 'Recebes este e-mail porque utilizas o Planii.',
+  'r.email': 'E-mail',
+  'role.owner': 'Proprietário',
+  'role.member': 'Membro',
+  'role.client': 'Cliente',
+  'role.provider': 'Prestador',
+  'st.todo': 'A fazer',
+  'st.in_progress': 'Em curso',
+  'st.review': 'Revisto',
+  'st.transferred': 'Transferido',
+  'st.done': 'Concluído',
 }
 const it: D = {
   cta: 'Apri Planii',
@@ -172,6 +288,37 @@ const it: D = {
   'pwReset.footer': 'Se non hai fatto tu questa richiesta, ignora questa e-mail. La password resta invariata.',
   'pwResetSocial.s': 'Accesso al tuo account Planii',
   'pwResetSocial.i': 'Questo account accede con Google, Microsoft, LinkedIn o Yahoo — non c’è una password da reimpostare. Usa il pulsante del provider nella schermata di accesso.',
+  'r.status': 'Stato',
+  'tFollow.s': 'Aggiornamento: {title}',
+  'tFollow.i': '{actor} {what} — attività «{title}» del progetto «{project}».',
+  'tf.by': 'Da',
+  'tf.comment.label': 'Commento',
+  'tf.status': 'ha cambiato lo stato in «{status}»',
+  'tf.done': 'ha completato l’attività',
+  'tf.comment': 'ha scritto un commento',
+  'tf.priority': 'ha cambiato la priorità in P{n}',
+  'tf.hours': 'ha aggiornato le ore',
+  'tf.transfer': 'ha trasferito l’attività a {to}',
+  'tf.file': 'ha aggiunto il file «{name}»',
+  'tf.edit': 'ha modificato l’attività',
+  'tStatus.s': 'Stato modificato: {title}',
+  'tStatus.i': '{actor} ha spostato l’attività «{title}» in «{status}» nel progetto «{project}».',
+  'apptDel.s': 'Appuntamento annullato: {title}',
+  'apptDel.i': '{actor} ha annullato un appuntamento del progetto «{project}». Verrà rimosso dal tuo calendario se apri il file allegato.',
+  'pwChanged.s': 'La tua password Planii è stata modificata',
+  'pwChanged.i': 'La password del tuo account Planii è stata appena modificata e gli altri tuoi dispositivi sono stati disconnessi.',
+  'pwChanged.footer': 'Se non sei stato tu, reimposta subito la password dalla schermata di accesso e controlla la sicurezza della tua casella di posta.',
+  'footer': 'Ricevi questa e-mail perché usi Planii.',
+  'r.email': 'E-mail',
+  'role.owner': 'Proprietario',
+  'role.member': 'Membro',
+  'role.client': 'Cliente',
+  'role.provider': 'Fornitore',
+  'st.todo': 'Da fare',
+  'st.in_progress': 'In corso',
+  'st.review': 'Rivisto',
+  'st.transferred': 'Trasferito',
+  'st.done': 'Completato',
 }
 const el: D = {
   cta: 'Άνοιγμα Planii',
@@ -197,6 +344,37 @@ const el: D = {
   'pwReset.footer': 'Αν δεν έκανες εσύ αυτό το αίτημα, αγνόησε το e-mail. Ο κωδικός σου δεν αλλάζει.',
   'pwResetSocial.s': 'Σύνδεση στον λογαριασμό Planii',
   'pwResetSocial.i': 'Αυτός ο λογαριασμός συνδέεται με Google, Microsoft, LinkedIn ή Yahoo — δεν υπάρχει κωδικός για επαναφορά. Χρησιμοποίησε το κουμπί του παρόχου στην οθόνη σύνδεσης.',
+  'r.status': 'Κατάσταση',
+  'tFollow.s': 'Ενημέρωση: {title}',
+  'tFollow.i': 'Ο/Η {actor} {what} — εργασία «{title}» του έργου «{project}».',
+  'tf.by': 'Από',
+  'tf.comment.label': 'Σχόλιο',
+  'tf.status': 'άλλαξε την κατάσταση σε «{status}»',
+  'tf.done': 'ολοκλήρωσε την εργασία',
+  'tf.comment': 'έγραψε σχόλιο',
+  'tf.priority': 'άλλαξε την προτεραιότητα σε P{n}',
+  'tf.hours': 'ενημέρωσε τις ώρες',
+  'tf.transfer': 'μετέφερε την εργασία στον/στην {to}',
+  'tf.file': 'πρόσθεσε το αρχείο «{name}»',
+  'tf.edit': 'τροποποίησε την εργασία',
+  'tStatus.s': 'Αλλαγή κατάστασης: {title}',
+  'tStatus.i': 'Ο/Η {actor} μετακίνησε την εργασία «{title}» σε «{status}» στο έργο «{project}».',
+  'apptDel.s': 'Ακυρώθηκε ραντεβού: {title}',
+  'apptDel.i': 'Ο/Η {actor} ακύρωσε ένα ραντεβού στο έργο «{project}». Θα αφαιρεθεί από το ημερολόγιό σου αν ανοίξεις το συνημμένο αρχείο.',
+  'pwChanged.s': 'Ο κωδικός σου στο Planii άλλαξε',
+  'pwChanged.i': 'Ο κωδικός του λογαριασμού σου στο Planii μόλις άλλαξε και οι άλλες συσκευές σου αποσυνδέθηκαν.',
+  'pwChanged.footer': 'Αν δεν ήσουν εσύ, επανάφερε αμέσως τον κωδικό σου από την οθόνη σύνδεσης και έλεγξε την ασφάλεια του ταχυδρομείου σου.',
+  'footer': 'Λαμβάνεις αυτό το e-mail επειδή χρησιμοποιείς το Planii.',
+  'r.email': 'E-mail',
+  'role.owner': 'Ιδιοκτήτης',
+  'role.member': 'Μέλος',
+  'role.client': 'Πελάτης',
+  'role.provider': 'Πάροχος',
+  'st.todo': 'Προς υλοποίηση',
+  'st.in_progress': 'Σε εξέλιξη',
+  'st.review': 'Ελεγμένο',
+  'st.transferred': 'Μεταφέρθηκε',
+  'st.done': 'Ολοκληρώθηκε',
 }
 const ru: D = {
   cta: 'Открыть Planii',
@@ -222,6 +400,37 @@ const ru: D = {
   'pwReset.footer': 'Если это были не вы, проигнорируйте письмо. Пароль не изменится.',
   'pwResetSocial.s': 'Вход в аккаунт Planii',
   'pwResetSocial.i': 'Этот аккаунт входит через Google, Microsoft, LinkedIn или Yahoo — пароля для сброса нет. Используйте кнопку провайдера на экране входа.',
+  'r.status': 'Статус',
+  'tFollow.s': 'Обновление: {title}',
+  'tFollow.i': '{actor} {what} — задача «{title}» в проекте «{project}».',
+  'tf.by': 'Автор',
+  'tf.comment.label': 'Комментарий',
+  'tf.status': 'изменил(а) статус на «{status}»',
+  'tf.done': 'завершил(а) задачу',
+  'tf.comment': 'написал(а) комментарий',
+  'tf.priority': 'изменил(а) приоритет на P{n}',
+  'tf.hours': 'обновил(а) часы',
+  'tf.transfer': 'передал(а) задачу пользователю {to}',
+  'tf.file': 'добавил(а) файл «{name}»',
+  'tf.edit': 'изменил(а) задачу',
+  'tStatus.s': 'Статус изменён: {title}',
+  'tStatus.i': '{actor} перенёс(ла) задачу «{title}» в «{status}» в проекте «{project}».',
+  'apptDel.s': 'Встреча отменена: {title}',
+  'apptDel.i': '{actor} отменил(а) встречу в проекте «{project}». Она будет удалена из вашего календаря, если вы откроете вложенный файл.',
+  'pwChanged.s': 'Пароль Planii изменён',
+  'pwChanged.i': 'Пароль вашего аккаунта Planii только что был изменён, остальные ваши устройства отключены.',
+  'pwChanged.footer': 'Если это были не вы, немедленно сбросьте пароль на экране входа и проверьте безопасность своей почты.',
+  'footer': 'Вы получили это письмо, потому что пользуетесь Planii.',
+  'r.email': 'E-mail',
+  'role.owner': 'Владелец',
+  'role.member': 'Участник',
+  'role.client': 'Клиент',
+  'role.provider': 'Исполнитель',
+  'st.todo': 'К выполнению',
+  'st.in_progress': 'В работе',
+  'st.review': 'На проверке',
+  'st.transferred': 'Передано',
+  'st.done': 'Готово',
 }
 const sw: D = {
   cta: 'Fungua Planii',
@@ -247,9 +456,62 @@ const sw: D = {
   'pwReset.footer': 'Ikiwa hukuomba hivi, puuza barua hii. Nenosiri lako halibadiliki.',
   'pwResetSocial.s': 'Kuingia kwenye akaunti ya Planii',
   'pwResetSocial.i': 'Akaunti hii inaingia kwa Google, Microsoft, LinkedIn au Yahoo — hakuna nenosiri la kuweka upya. Tumia kitufe cha mtoa huduma kwenye skrini ya kuingia.',
+  'r.status': 'Hali',
+  'tFollow.s': 'Taarifa mpya: {title}',
+  'tFollow.i': '{actor} {what} — kazi «{title}» katika mradi «{project}».',
+  'tf.by': 'Na',
+  'tf.comment.label': 'Maoni',
+  'tf.status': 'amebadilisha hali kuwa «{status}»',
+  'tf.done': 'amekamilisha kazi',
+  'tf.comment': 'ameandika maoni',
+  'tf.priority': 'amebadilisha kipaumbele kuwa P{n}',
+  'tf.hours': 'amesasisha saa',
+  'tf.transfer': 'amehamishia kazi kwa {to}',
+  'tf.file': 'ameongeza faili «{name}»',
+  'tf.edit': 'amehariri kazi',
+  'tStatus.s': 'Hali imebadilika: {title}',
+  'tStatus.i': '{actor} amehamisha kazi «{title}» hadi «{status}» katika mradi «{project}».',
+  'apptDel.s': 'Miadi imeghairiwa: {title}',
+  'apptDel.i': '{actor} ameghairi miadi katika mradi «{project}». Itaondolewa kwenye kalenda yako ukifungua faili iliyoambatishwa.',
+  'pwChanged.s': 'Nenosiri lako la Planii limebadilishwa',
+  'pwChanged.i': 'Nenosiri la akaunti yako ya Planii limebadilishwa sasa hivi na vifaa vyako vingine vimetolewa.',
+  'pwChanged.footer': 'Ikiwa si wewe, weka upya nenosiri lako mara moja kutoka skrini ya kuingia na ukague usalama wa kisanduku chako cha barua.',
+  'footer': 'Unapokea barua pepe hii kwa sababu unatumia Planii.',
+  'r.email': 'Barua pepe',
+  'role.owner': 'Mmiliki',
+  'role.member': 'Mwanachama',
+  'role.client': 'Mteja',
+  'role.provider': 'Mtoa huduma',
+  'st.todo': 'Cha kufanya',
+  'st.in_progress': 'Inaendelea',
+  'st.review': 'Imekaguliwa',
+  'st.transferred': 'Imehamishwa',
+  'st.done': 'Imekamilika',
 }
 
 const DICTS: Record<MLang, D> = { fr, en, nl, es, pt, it, el, ru, sw }
+
+/** Textes modifiés depuis l'espace admin (table mail_templates) : priment sur les textes par défaut ci-dessus. */
+const overrides = new Map<string, string>()
+export function setMailOverrides(rows: { lang: string; key: string; text: string }[]) {
+  overrides.clear()
+  for (const r of rows) overrides.set(r.lang + '|' + r.key, r.text)
+}
+
+/** Toutes les clés (le français est la référence). */
+export const MAIL_KEYS: string[] = Object.keys(fr)
+
+/** Texte par défaut (code) d'une clé dans une langue précise, sans repli. */
+export function defaultMailText(lang: MLang, key: string): string | undefined {
+  return DICTS[lang][key]
+}
+
+/** Variables {x} utilisées par une clé, toutes langues confondues. */
+export function mailVars(key: string): string[] {
+  const out = new Set<string>()
+  for (const l of M_LANGS) for (const m of (DICTS[l][key] || '').matchAll(/\{(\w+)\}/g)) out.add(m[1])
+  return [...out]
+}
 
 /** Normalise une langue stockée (défaut fr). */
 export function mlang(l?: string | null): MLang {
@@ -257,10 +519,29 @@ export function mlang(l?: string | null): MLang {
   return (M_LANGS.includes(v as MLang) ? v : 'fr') as MLang
 }
 
-/** Traduit une clé mail dans la langue donnée, avec variables {x}. */
+/** Remplace {x} en un seul passage : une valeur qui contiendrait « {y} » n'est jamais re-substituée. */
+export function mailFill(s: string, vars?: Record<string, string | number>): string {
+  if (!vars) return s
+  return s.replace(/\{(\w+)\}/g, (m, k: string) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m))
+}
+
+/** Traduit une clé mail dans la langue du destinataire, avec variables {x}.
+ *  Ordre : texte personnalisé (admin) → texte de la langue → en → fr → clé. */
 export function mt(lang: string | null | undefined, key: string, vars?: Record<string, string | number>): string {
-  const L = DICTS[mlang(lang)]
-  let s = L[key] ?? en[key] ?? fr[key] ?? key
-  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split('{' + k + '}').join(String(v))
-  return s
+  const l = mlang(lang)
+  return mailFill(overrides.get(l + '|' + key) ?? DICTS[l][key] ?? en[key] ?? fr[key] ?? key, vars)
+}
+
+/** Libellé d'un statut dans la langue du destinataire : les statuts par défaut (texte français d'origine,
+ *  non renommé par le projet) sont traduits ; un statut renommé ou créé par l'équipe garde son nom. */
+const DEFAULT_STATUS_LABELS: Record<string, string> = { todo: 'À faire', in_progress: 'En cours', review: 'Revu', transferred: 'Transféré', done: 'Terminé' }
+export function statusText(lang: string | null | undefined, key: string, label: string): string {
+  return DEFAULT_STATUS_LABELS[key] && label === DEFAULT_STATUS_LABELS[key] ? mt(lang, 'st.' + key) : label
+}
+
+/** Rôle de projet (owner, member, client, provider) dans la langue du destinataire. */
+export function roleText(lang: string | null | undefined, role: string): string {
+  const k = 'role.' + role
+  const s = mt(lang, k)
+  return s === k ? role : s
 }

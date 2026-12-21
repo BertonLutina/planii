@@ -166,6 +166,11 @@ export const pollVoteSchema = z.object({}).passthrough()
 
 // ---- Admin ----
 export const adminSetAdminSchema = z.object({ admin: z.boolean().nullish() }).passthrough()
+export const adminMailTemplateSchema = z.object({ text: z.string().max(1000) }).passthrough()
+export const adminMailTemplatePreviewSchema = z.object({
+  lang: z.string().min(2).max(5),
+  texts: z.record(z.string(), z.string().max(1000)).nullish(),
+}).passthrough()
 export const adminMailSendSchema = z.object({
   to: z.string().min(1, 'destinataire requis').max(200),
   subject: z.string().min(1, 'objet requis').max(300),

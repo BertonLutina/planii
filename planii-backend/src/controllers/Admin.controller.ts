@@ -1,5 +1,6 @@
 import { asyncHandler, auth, adminOnly, superAdminOnly } from '../middleware/auth'
 import * as AdminService from '../services/admin.service'
+import * as MailTemplates from '../services/mail-templates.service'
 import * as AdminView from '../views/Admin.view'
 
 export const stats = [auth, adminOnly, asyncHandler(async (_req, res) => {
@@ -68,5 +69,29 @@ export const listProjects = [auth, adminOnly, asyncHandler(async (req, res) => {
 
 export const deleteProject = [auth, adminOnly, asyncHandler(async (req, res) => {
   await AdminService.deleteProject(req.user!, req.params.id)
+  res.json({ ok: true })
+})]
+
+export const listMailTemplates = [auth, superAdminOnly, asyncHandler(async (_req, res) => {
+  res.json(await MailTemplates.listMailTemplates())
+})]
+
+export const saveMailTemplate = [auth, superAdminOnly, asyncHandler(async (req, res) => {
+  await MailTemplates.saveMailTemplate(req.user!, req.params.lang, req.params.key, req.body.text)
+  res.json({ ok: true })
+})]
+
+export const resetMailTemplate = [auth, superAdminOnly, asyncHandler(async (req, res) => {
+  await MailTemplates.resetMailTemplate(req.user!, req.params.lang, req.params.key)
+  res.json({ ok: true })
+})]
+
+export const previewMailTemplate = [auth, superAdminOnly, asyncHandler(async (req, res) => {
+  const { subject, html } = MailTemplates.renderMailTemplate(req.params.id, req.body.lang, req.body.texts)
+  res.json({ subject, html })
+})]
+
+export const testMailTemplate = [auth, superAdminOnly, asyncHandler(async (req, res) => {
+  await MailTemplates.sendMailTemplateTest(req.user!, req.params.id, req.body.lang, req.body.texts)
   res.json({ ok: true })
 })]

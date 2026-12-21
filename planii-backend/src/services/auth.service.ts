@@ -70,7 +70,7 @@ export async function forgotPassword(body: { email?: string }) {
   if (!u.pass_hash) {
     sendDetached(u.email, mt(lang, 'pwResetSocial.s'), {
       intro: mt(lang, 'pwResetSocial.i'),
-      ctaText: mt(lang, 'cta'),
+      lang: lang, ctaText: mt(lang, 'cta'),
       ctaUrl: env.webUrl,
       footer: mt(lang, 'pwReset.footer'),
     })
@@ -92,7 +92,7 @@ export async function forgotPassword(body: { email?: string }) {
   const ctaUrl = `${env.webUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(token)}`
   sendDetached(u.email, mt(lang, 'pwReset.s'), {
     intro: mt(lang, 'pwReset.i'),
-    ctaText: mt(lang, 'pwReset.cta'),
+    lang: lang, ctaText: mt(lang, 'pwReset.cta'),
     ctaUrl,
     footer: mt(lang, 'pwReset.footer'),
   })
@@ -133,7 +133,7 @@ export async function resetPassword(body: { token?: string; password?: string })
     const lang = owner.lang || 'fr'
     sendDetached(owner.email, mt(lang, 'pwChanged.s'), {
       intro: mt(lang, 'pwChanged.i'),
-      ctaText: mt(lang, 'cta'),
+      lang: lang, ctaText: mt(lang, 'cta'),
       ctaUrl: env.webUrl,
       footer: mt(lang, 'pwChanged.footer'),
     })

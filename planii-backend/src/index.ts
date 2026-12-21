@@ -5,12 +5,14 @@ import { createApp } from './app'
 import { createServer } from './services/notification.service'
 import { startReminderScheduler } from './services/reminder.job'
 import { purgeExpired } from './oauth/oauth.service'
+import { startMailOverrideRefresh } from './services/mail-templates.service'
 
 async function main() {
   await runMigrations()
   const app = createApp()
   const { server } = createServer(app)
   startReminderScheduler()
+  startMailOverrideRefresh()
   // Connecteur IA : purge des codes/jetons expirés (au démarrage puis toutes les 6 h).
   const purge = () => purgeExpired().catch((e) => logger.error({ err: e }, 'purge oauth'))
   void purge()

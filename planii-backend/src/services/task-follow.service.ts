@@ -1,6 +1,6 @@
 import { env } from '../config/env'
 import * as UserModel from '../models/User.model'
-import { mt } from '../lib/mail-i18n'
+import { mt, statusText } from '../lib/mail-i18n'
 import { sendMail } from './mail.service'
 
 /** Suivi par e-mail pour celui qui a attribué la tâche (son créateur) : il est prévenu quand quelqu'un d'autre
@@ -24,6 +24,7 @@ export async function sendCreatorFollowMail({
   const creator = await UserModel.findById(creatorId)
   if (!creator?.email) return
   const L = creator.lang
+  if (what === 'status' && vars.statusKey) vars = { ...vars, status: statusText(L, String(vars.statusKey), String(vars.status)) }
   const rows: ([string, string] | null)[] = [
     [mt(L, 'r.project'), project.name],
     [mt(L, 'r.task'), title],
@@ -33,7 +34,7 @@ export async function sendCreatorFollowMail({
   await sendMail(creator.email, mt(L, 'tFollow.s', { title: title }), {
     intro: mt(L, 'tFollow.i', { actor: actor.name, what: mt(L, 'tf.' + what, vars), title: title, project: project.name }),
     rows,
-    ctaText: mt(L, 'cta'),
+    lang: L, ctaText: mt(L, 'cta'),
     ctaUrl: env.webUrl,
   }, { key: 'tFollow', userId: creator.id, prefs: creator.email_notifs })
 }
