@@ -6,11 +6,12 @@ import {
   type ActionItem,
 } from '@/components/ui'
 import { api } from '@/lib/api'
-import { canManage } from '@/lib/dates'
+import { canManage, isoLocal } from '@/lib/dates'
 import { t, useI18n } from '@/lib/i18n'
 import { useSession } from '@/lib/session'
 import type { ProjectLabel } from '@/lib/types'
 import { ProjectHeader } from '@/screens/project/ProjectHeader'
+import { DeadlineSheet } from '@/screens/project/DeadlineSheet'
 import { ProjectSkeleton } from '@/screens/project/ProjectSkeleton'
 import { ProjectTabBar, type ProjectTab } from '@/screens/project/ProjectTabBar'
 import { ActivityTab } from '@/screens/project/activity/ActivityTab'
@@ -75,6 +76,7 @@ function ProjectDetail() {
   const [tab, setTab] = useState<Tab>('tasks')
   const [menuOpen, setMenuOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
+  const [deadlineOpen, setDeadlineOpen] = useState(false)
   const [statusOpen, setStatusOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
   const [delOpen, setDelOpen] = useState(false)
@@ -244,7 +246,7 @@ function ProjectDetail() {
       {screenOptions}
 
       {/* Autres onglets : en-tête compact et fixe (celui des tâches défile avec la liste). */}
-      {tab !== 'tasks' && <ProjectHeader p={p} compact />}
+      {tab !== 'tasks' && <ProjectHeader p={p} compact onEditDeadline={manage && !closed ? () => setDeadlineOpen(true) : undefined} />}
       {tab !== 'tasks' && closedBanner}
 
       {/* Rafraîchissement en échec mais projet à l'écran : on le dit sans vider. */}
@@ -263,6 +265,7 @@ function ProjectDetail() {
                 onMeet={() => setTab('meet')}
                 onClose={manage && !closed ? () => setCloseOpen(true) : undefined}
                 onReopen={owner && closed && p.canReopen ? reopenProject : undefined}
+                onEditDeadline={manage && !closed ? () => setDeadlineOpen(true) : undefined}
               />
               {closedBanner}
             </>
@@ -280,6 +283,14 @@ function ProjectDetail() {
       <ActionMenu open={moreOpen} onClose={() => setMoreOpen(false)} title={t('pv.more')} items={moreItems} />
 
       <ActionMenu open={menuOpen} onClose={() => setMenuOpen(false)} title={p.name} items={menuItems} />
+
+      <DeadlineSheet
+        open={deadlineOpen}
+        onClose={() => setDeadlineOpen(false)}
+        p={p}
+        late={!!p.deadline && p.deadline.slice(0, 10) < isoLocal(new Date())}
+        onSaved={pd.reload}
+      />
 
       <EditProjectSheet
         open={editOpen}

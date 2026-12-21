@@ -54,6 +54,7 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
   const [tab, setTab] = useState<'taches' | 'rendezvous' | 'equipe' | 'membres' | 'sondages' | 'activite'>('taches')
   const [meet, setMeet] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [editingDeadline, setEditingDeadline] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
   const [confirmDel, setConfirmDel] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -155,10 +156,17 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
               <div className="pv-meta">
                 <span className="pv-chip">{TYPE_LABEL[p.type]}</span>
                 <span>{projectPoints(p)} pts</span>
-                {p.deadline && (
+                {p.deadline && (manage && !closed ? (
+                  <button type="button" className={'pv-chip pv-chip-btn' + (deadlineLate ? ' dg' : '')} onClick={() => setEditingDeadline(true)} title={tt('pd.dlEdit')} aria-label={tt('pd.dlEdit')}>
+                    {deadlineLate && <Ic name="alert" s={14} />}{cap(tt('pd.delivery'))} {formatDue(p.deadline)} <Ic name="edit" s={12} />
+                  </button>
+                ) : (
                   <span className={'pv-chip' + (deadlineLate ? ' dg' : '')}>
                     {deadlineLate && <Ic name="alert" s={14} />}{cap(tt('pd.delivery'))} {formatDue(p.deadline)}
                   </span>
+                ))}
+                {!p.deadline && manage && !closed && (
+                  <button type="button" className="pv-chip pv-chip-btn" onClick={() => setEditingDeadline(true)}>+ {tt('pd.dlAdd')}</button>
                 )}
               </div>
             </div>
@@ -202,6 +210,7 @@ export function ProjectDetail({ id, me, onBack }: { id: string; me: User; onBack
         )}
 
         {editing && <EditProject p={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
+        {editingDeadline && <DeadlineModal p={p} late={deadlineLate} onClose={() => setEditingDeadline(false)} onSaved={() => { setEditingDeadline(false); load() }} />}
         {confirmClose && (
           <Modal title={tt('pd.closeQ')} onClose={() => setConfirmClose(false)}>
             <p className="sub" style={{ marginTop: 0 }}>
@@ -1253,6 +1262,37 @@ function PollsTab({ p, reload }: { p: Project; reload: () => void }) {
         )
       })}
     </div>
+  )
+}
+
+/** Décale (ou retire) la date de livraison directement depuis la page du projet — surtout quand elle est dépassée. */
+function DeadlineModal({ p, late, onClose, onSaved }: { p: Project; late: boolean; onClose: () => void; onSaved: () => void }) {
+  const today = new Date().toISOString().slice(0, 10)
+  const [value, setValue] = useState(p.deadline ? String(p.deadline).slice(0, 10) : '')
+  const [busy, setBusy] = useState(false)
+  // Les raccourcis partent de la date de livraison actuelle, ou d'aujourd'hui si elle est dépassée.
+  const from = value && value > today ? value : today
+  const plus = (days: number) => { const d = new Date(from + 'T12:00:00'); d.setDate(d.getDate() + days); setValue(d.toISOString().slice(0, 10)) }
+  async function save(next: string | null) {
+    setBusy(true)
+    try { await api('PATCH', '/projects/' + p.id, { deadline: next }); toast(tt('pd.dlSaved')); onSaved() }
+    catch (e: any) { toastErr(e.message); setBusy(false) }
+  }
+  return (
+    <Modal title={tt('pd.dlEdit')} onClose={onClose}>
+      {late && <div className="banner warn" style={{ marginBottom: 12 }}>{tt('pd.dlLate')}</div>}
+      <div className="field"><label>{tt('pd.deadline')}</label><input type="date" value={value} onChange={(e) => setValue(e.target.value)} /></div>
+      <div className="dl-quick" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        <button type="button" className="btn sm ghost" onClick={() => plus(7)}>{tt('pd.dlWeek')}</button>
+        <button type="button" className="btn sm ghost" onClick={() => plus(14)}>{tt('pd.dlTwoWeeks')}</button>
+        <button type="button" className="btn sm ghost" onClick={() => plus(30)}>{tt('pd.dlMonth')}</button>
+      </div>
+      <div className="sheet-actions">
+        <button className="btn primary" disabled={busy || !value} onClick={() => save(value)}>{tt('action.save')}</button>
+        {p.deadline && <button className="btn ghost" disabled={busy} onClick={() => save(null)}>{tt('pd.dlRemove')}</button>}
+        <button className="btn ghost" onClick={onClose}>{tt('action.cancel')}</button>
+      </div>
+    </Modal>
   )
 }
 

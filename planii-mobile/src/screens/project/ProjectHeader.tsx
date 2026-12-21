@@ -11,13 +11,15 @@ import { usePv } from '@/theme/ThemeProvider'
 /** En-tête compact du projet (`.pv-head` du prototype mobile) : image, nom, type · points ·
  *  livraison (pastille rouge si en retard), barre de progression, puis les actions du projet.
  *  Les réglages rares (modifier, supprimer, statuts) restent dans le menu du bandeau natif. */
-export function ProjectHeader({ p, compact = false, onMeet, onClose, onReopen }: {
+export function ProjectHeader({ p, compact = false, onMeet, onClose, onReopen, onEditDeadline }: {
   p: Project
   /** Autres onglets : titre et barre seulement, sans les actions (l'en-tête complet défile avec les tâches). */
   compact?: boolean
   onMeet?: () => void
   onClose?: () => void
   onReopen?: () => void
+  /** Propriétaire / chef de projet : toucher la date de livraison ouvre sa modification. */
+  onEditDeadline?: () => void
 }) {
   const pv = usePv()
   const done = p.doneCount ?? p.tasks.filter((x) => x.done).length
@@ -44,13 +46,23 @@ export function ProjectHeader({ p, compact = false, onMeet, onClose, onReopen }:
             </View>
             <Text style={[s.pts, { color: pv.muted }]}>{projectPoints(p)} pts</Text>
             {!!p.deadline && (
-              <View
+              <Pressable
+                disabled={!onEditDeadline}
+                onPress={onEditDeadline}
+                accessibilityRole={onEditDeadline ? 'button' : undefined}
+                hitSlop={8}
                 style={[s.chip, late ? { backgroundColor: pv.dgBg, borderColor: 'transparent' } : { backgroundColor: pv.raised, borderColor: pv.line }]}
-                accessibilityLabel={`${cap(t('pd.delivery'))} ${formatDue(p.deadline)}${late ? ' — ' + t('today.overdue') : ''}`}
+                accessibilityLabel={`${cap(t('pd.delivery'))} ${formatDue(p.deadline)}${late ? ' — ' + t('today.overdue') : ''}${onEditDeadline ? ' — ' + t('pd.dlEdit') : ''}`}
               >
                 {late && <Ic name="alert" s={14} c={pv.dg} />}
                 <Text style={[s.chipTxt, { color: late ? pv.dg : pv.muted }]}>{cap(t('pd.delivery'))} {formatDue(p.deadline)}</Text>
-              </View>
+                {!!onEditDeadline && <Ic name="edit" s={12} c={late ? pv.dg : pv.muted} />}
+              </Pressable>
+            )}
+            {!p.deadline && !!onEditDeadline && (
+              <Pressable onPress={onEditDeadline} accessibilityRole="button" hitSlop={8} style={[s.chip, { backgroundColor: pv.raised, borderColor: pv.line }]}>
+                <Text style={[s.chipTxt, { color: pv.muted }]}>+ {t('pd.dlAdd')}</Text>
+              </Pressable>
             )}
           </View>
         </View>

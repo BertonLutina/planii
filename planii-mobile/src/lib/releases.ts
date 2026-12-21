@@ -20,6 +20,15 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.19.0', date: '2026-12-21',
+    title: { fr: 'Repoussez la date de livraison en un geste', en: 'Push the delivery date back in one tap' },
+    items: [
+      c('La date de livraison du projet est cliquable : touchez-la, choisissez une nouvelle date (ou +1 semaine, +2 semaines, +1 mois) et la page se met à jour tout de suite, y compris quand la date était dépassée.', 'The project’s delivery date is clickable: tap it, pick a new date (or +1 week, +2 weeks, +1 month) and the page updates right away, even when the date had passed.'),
+      c('Les chefs de projet peuvent aussi décaler la date de livraison, plus seulement le propriétaire. Eux seuls ne peuvent pas modifier le reste du projet.', 'Project leads can now move the delivery date too, not only the owner. They still cannot edit the rest of the project.'),
+      a('Un projet sans date de livraison propose « + Date de livraison » pour en ajouter une, et la date peut être retirée.', 'A project without a delivery date offers “+ Delivery date” to add one, and the date can be removed.'),
+    ],
+  },
+  {
     version: '1.18.0', date: '2026-12-21',
     title: { fr: 'Des e-mails dans la langue de chacun, modifiables par l’admin', en: 'Emails in everyone’s language, editable by the admin' },
     items: [

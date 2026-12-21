@@ -444,7 +444,12 @@ export async function leaveProject(projectId: string, userId: string, userName: 
 export async function updateProject(projectId: string, userId: string, body: Record<string, unknown>) {
   const p = await ProjectModel.findById(projectId)
   if (!p) fail(404, 'Projet introuvable')
-  if (p.owner_id !== userId) fail(403, 'Seul le propriétaire peut modifier le projet')
+  // Le propriétaire modifie tout ; un chef de projet (lead) peut seulement décaler la date de livraison.
+  if (p.owner_id !== userId) {
+    const m = await ProjectModel.findMembership(p.id, userId)
+    const onlyDeadline = Object.keys(body).every((k) => k === 'deadline')
+    if (!m || !ProjectModel.canManageRole(m.role) || !onlyDeadline) fail(403, 'Seul le propriétaire peut modifier le projet')
+  }
   assertProjectOpen(p)
   const sets: string[] = []
   const vals: unknown[] = []
@@ -455,8 +460,10 @@ export async function updateProject(projectId: string, userId: string, body: Rec
     vals.push(name)
   }
   if ('deadline' in body) {
+    const dl = body.deadline ? String(body.deadline).slice(0, 10) : null
+    if (dl && !/^\d{4}-\d{2}-\d{2}$/.test(dl)) fail(400, 'Date de livraison invalide')
     sets.push(`deadline=$${sets.length + 1}`)
-    vals.push(body.deadline || null)
+    vals.push(dl)
   }
   if ('labelId' in body) {
     const labels = await ensureProjectLabels(userId)
