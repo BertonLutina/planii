@@ -7,7 +7,7 @@ import * as UserModel from '../models/User.model'
 import { mt, mlang } from '../lib/mail-i18n'
 import { EMAIL_RE } from '../lib/email'
 import jwt from 'jsonwebtoken'
-import { sendMail } from './mail.service'
+import { sendMail, type SendResult } from './mail.service'
 import { buildIcs, icsFilename } from '../lib/ics'
 import { logActivity, notify, bump } from './notification.service'
 
@@ -90,6 +90,7 @@ async function sendAppointmentMails({
   participants,
   guests = [],
   kind,
+  only,
 }: {
   project: { id: string; name: string }
   actor: { id: string; name: string; lang?: string | null }
@@ -97,7 +98,10 @@ async function sendAppointmentMails({
   appointment: { id: string; title: string; description?: string | null; date: string; timeStart: string; timeEnd: string }
   participants: { id: string; name: string; email: string; lang?: string | null; email_notifs?: unknown }[]
   kind: 'created' | 'updated' | 'cancelled'
-}) {
+  /** Renvoi : seulement ces personnes (ids de membres / adresses d'invités), sans nouvelle notification dans l'appli. */
+  only?: { userIds: Set<string>; emails: Set<string> }
+}): Promise<MailOutcome[]> {
+  const outcomes: MailOutcome[] = []
   const slot = formatSlot(appointment.date, appointment.timeStart, appointment.timeEnd)
   const subject = kind === 'created'
     ? `Rendez-vous : ${appointment.title}`
@@ -111,17 +115,19 @@ async function sendAppointmentMails({
     appointment.description ? [mt(l, 'r.desc'), appointment.description] : null,
     [mt(l, 'r.organizer'), actor.name],
   ]
-  const ics = buildIcs({ ...appointment, projectName: project.name, organizer: actor.name, url: env.webUrl, sequence: kind === 'created' ? 0 : Math.floor(Date.now() / 1000) }, { method: kind === 'cancelled' ? 'CANCEL' : 'PUBLISH' })
+  const ics = buildIcs({ ...appointment, projectName: project.name, organizer: actor.name, url: env.webUrl, sequence: kind === 'created' && !only ? 0 : Math.floor(Date.now() / 1000) }, { method: kind === 'cancelled' ? 'CANCEL' : 'PUBLISH' })
   const attachments = [{ filename: icsFilename(appointment.title), content: ics, contentType: `text/calendar; charset=utf-8; method=${kind === 'cancelled' ? 'CANCEL' : 'PUBLISH'}` }]
   for (const p of participants) {
     if (!p.email) continue
-    await sendMail(p.email, mt(p.lang, mkey + '.s', { title: appointment.title }), {
+    if (only && !only.userIds.has(p.id)) continue
+    const status = await sendMail(p.email, mt(p.lang, mkey + '.s', { title: appointment.title }), {
       intro: mt(p.lang, mkey + '.i', { actor: actor.name, project: project.name }),
       rows: rowsFor(p.lang),
       lang: p.lang, ctaText: mt(p.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, { key, userId: p.id, prefs: p.email_notifs }, attachments)
-    if (p.id !== actor.id && kind !== 'cancelled') {
+    outcomes.push({ type: 'user', id: p.id, name: p.name, email: p.email, status: status ?? 'sent' })
+    if (!only && p.id !== actor.id && kind !== 'cancelled') {
       await notify(
         p.id,
         kind === 'created' ? 'appointment_created' : 'appointment_updated',
@@ -134,13 +140,69 @@ async function sendAppointmentMails({
   const known = new Set(participants.map((p) => (p.email || '').toLowerCase()))
   for (const email of guests) {
     if (known.has(email)) continue
-    await sendMail(email, mt(actor.lang, mkey + '.s', { title: appointment.title }), {
+    if (only && !only.emails.has(email)) continue
+    const status = await sendMail(email, mt(actor.lang, mkey + '.s', { title: appointment.title }), {
       intro: mt(actor.lang, mkey + '.i', { actor: actor.name, project: project.name }),
       rows: rowsFor(actor.lang),
       lang: actor.lang, ctaText: mt(actor.lang, 'cta'),
       ctaUrl: env.webUrl,
     }, undefined, attachments)
+    outcomes.push({ type: 'guest', email, status: status ?? 'sent' })
   }
+  return outcomes
+}
+
+export type MailOutcome = { type: 'user' | 'guest'; id?: string; name?: string; email: string; status: SendResult | 'cooldown' }
+
+/** Anti-doublon : une même personne ne reçoit pas deux renvois d'un même rendez-vous en moins d'une minute. */
+const RESEND_COOLDOWN_MS = 60_000
+const lastResend = new Map<string, number>()
+
+/** Renvoie l'e-mail (avec le fichier .ics) d'un rendez-vous : à tous, ou seulement à certains membres / invités.
+ *  Réservé au créateur et aux responsables du projet ; n'écrit jamais à une adresse qui n'est pas déjà dans le rendez-vous. */
+export async function resendAppointmentMail(appointmentId: string, userId: string, body: { userIds?: unknown; emails?: unknown }) {
+  const row = await one('SELECT * FROM appointments WHERE id=$1', [appointmentId])
+  if (!row) fail(404, 'Rendez-vous introuvable')
+  const p = await ProjectModel.findById(row.project_id)
+  if (!p) fail(404, 'Projet introuvable')
+  const m = await assertMember(p.id, userId)
+  assertProjectOpen(p)
+  if (!(row.created_by === userId || ProjectModel.canManageRole(m.role))) fail(403, 'Seul le créateur ou un responsable peut renvoyer ce rendez-vous')
+
+  const participants = await loadParticipants(appointmentId)
+  const guests = await loadGuests(appointmentId)
+  const wantIds = Array.isArray(body.userIds) ? body.userIds.map(String) : []
+  const wantEmails = Array.isArray(body.emails) ? body.emails.map((e) => String(e).trim().toLowerCase()) : []
+  const everyone = !wantIds.length && !wantEmails.length
+  if (wantIds.some((id) => !participants.some((x) => x.id === id)) || wantEmails.some((e) => !guests.includes(e))) {
+    fail(400, 'Destinataire inconnu pour ce rendez-vous')
+  }
+  const only = everyone ? undefined : { userIds: new Set(wantIds), emails: new Set(wantEmails) }
+
+  const now = Date.now()
+  const blocked = (key: string) => (lastResend.get(appointmentId + '|' + key) ?? 0) > now - RESEND_COOLDOWN_MS
+  const targetIds = new Set(participants.filter((x) => (only ? only.userIds.has(x.id) : true) && !blocked(x.id)).map((x) => x.id))
+  const targetEmails = new Set(guests.filter((e) => (only ? only.emails.has(e) : true) && !blocked(e)))
+  const cooling: MailOutcome[] = [
+    ...participants.filter((x) => (only ? only.userIds.has(x.id) : true) && blocked(x.id)).map((x) => ({ type: 'user' as const, id: x.id, name: x.name, email: x.email, status: 'cooldown' as const })),
+    ...guests.filter((e) => (only ? only.emails.has(e) : true) && blocked(e)).map((e) => ({ type: 'guest' as const, email: e, status: 'cooldown' as const })),
+  ]
+
+  const actor = await UserModel.findById(userId)
+  const done = await sendAppointmentMails({
+    project: { id: p.id, name: p.name },
+    actor: { id: userId, name: actor?.name || '', lang: actor?.lang },
+    appointment: { id: appointmentId, title: String(row.title), description: row.description as string | null, date: String(row.appointment_date), timeStart: String(row.time_start), timeEnd: String(row.time_end) },
+    participants,
+    guests,
+    kind: 'created',
+    only: { userIds: targetIds, emails: targetEmails },
+  })
+  for (const o of done) if (o.status === 'sent') lastResend.set(appointmentId + '|' + (o.id || o.email), now)
+  const results = [...done, ...cooling]
+  if (results.length && results.every((r) => r.status === 'off')) fail(503, 'L’envoi d’e-mails n’est pas configuré sur ce serveur.')
+  const count = (s: MailOutcome['status']) => results.filter((r) => r.status === s).length
+  return { sent: count('sent'), skipped: count('skipped'), failed: count('failed'), cooldown: count('cooldown'), results }
 }
 
 function appointmentView(row: Record<string, unknown>, participants: { id: string; name: string }[], guestEmails: string[] = []) {

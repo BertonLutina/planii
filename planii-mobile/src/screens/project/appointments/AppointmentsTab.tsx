@@ -11,6 +11,7 @@ import { radius } from '@/theme/tokens'
 import { errMsg, toastAfterSheet, toastErrAfterSheet } from '../lib/flow'
 import { AppointmentSheet } from './AppointmentSheet'
 import { AddToCalendarSheet } from './AddToCalendarSheet'
+import { ResendMailSheet } from './ResendMailSheet'
 
 /* Onglet « Rendez-vous » — portage de `AppointmentsTab`.
    Le web loge ça dans un onglet à part du projet ; on garde le même découpage,
@@ -36,6 +37,7 @@ export function AppointmentsTab({ p, me, reload }: AppointmentsTabProps) {
   const [creating, setCreating] = useState(false)
   const [delFor, setDelFor] = useState<Appointment | null>(null)
   const [calFor, setCalFor] = useState<Appointment | null>(null)
+  const [resendFor, setResendFor] = useState<Appointment | null>(null)
   const [busy, setBusy] = useState(false)
 
   const closed = p.status === 'done'
@@ -98,6 +100,7 @@ export function AppointmentsTab({ p, me, reload }: AppointmentsTabProps) {
               <Button label={t('cal.add')} icon="calendar" size="sm" onPress={() => setCalFor(a)} />
               {canEdit(a) && (
                 <>
+                  <Button label={t('ra.btn')} icon="mail" size="sm" onPress={() => setResendFor(a)} />
                   <Button label={t('action.edit')} icon="edit" size="sm" onPress={() => setEditing(a)} />
                   <Button label={t('action.delete')} icon="trash" size="sm" variant="danger" onPress={() => setDelFor(a)} />
                 </>
@@ -108,6 +111,7 @@ export function AppointmentsTab({ p, me, reload }: AppointmentsTabProps) {
       />
 
       <AddToCalendarSheet a={calFor} projectName={p.name} onClose={() => setCalFor(null)} />
+      <ResendMailSheet a={resendFor} onClose={() => setResendFor(null)} />
       <AppointmentSheet
         open={creating}
         onClose={() => setCreating(false)}

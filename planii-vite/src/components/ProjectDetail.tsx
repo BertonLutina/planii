@@ -15,6 +15,7 @@ import { VoiceTaskWizard } from './VoiceTaskWizard'
 import { TaskImportWizard } from './TaskImportWizard'
 import { PvDropdown } from './PvDropdown'
 import { AddToCalendar } from './AddToCalendar'
+import { ResendAppointmentMail } from './ResendAppointmentMail'
 import { EmailChips } from './EmailChips'
 import { PvDialog } from './PvDialog'
 import { NewTaskModal } from './NewTaskModal'
@@ -1003,6 +1004,7 @@ function AppointmentsTab({ p, me, reload }: { p: Project; me: User; reload: () =
   const [editing, setEditing] = useState<Appointment | null>(null)
   const [deleting, setDeleting] = useState<Appointment | null>(null)
   const [calFor, setCalFor] = useState<Appointment | null>(null)
+  const [resending, setResending] = useState<Appointment | null>(null)
   const closed = p.status === 'done'
   const manage = canManage(p.my_role)
 
@@ -1053,6 +1055,7 @@ function AppointmentsTab({ p, me, reload }: { p: Project; me: User; reload: () =
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn sm ghost" onClick={() => setCalFor(a)}>📅 {tt('cal.add')}</button>
               {canEdit(a) && (<>
+                <button className="btn sm ghost" onClick={() => setResending(a)}>✉ {tt('ra.btn')}</button>
                 <button className="btn sm ghost" onClick={() => setEditing(a)}><Ic name="edit" s={15} />{tt('action.edit')}</button>
                 <button className="btn sm danger" onClick={() => setDeleting(a)}><Ic name="trash" s={15} />{tt('action.delete')}</button>
               </>)}
@@ -1066,6 +1069,7 @@ function AppointmentsTab({ p, me, reload }: { p: Project; me: User; reload: () =
       ))}
 
       {calFor && <AddToCalendar a={calFor} projectName={p.name} onClose={() => setCalFor(null)} />}
+      {resending && <ResendAppointmentMail a={resending} onClose={() => setResending(null)} />}
       {creating && (
         <AppointmentModal
           p={p}

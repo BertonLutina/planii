@@ -57,14 +57,17 @@ export type SendMailNotif = {
   userId?: string
 }
 
+export type SendResult = 'sent' | 'off' | 'skipped' | 'failed'
+
+/** `off` : serveur d'e-mails non configuré ; `skipped` : le destinataire a coupé ce type d'e-mail ; `failed` : échec SMTP. */
 export async function sendMail(
   to: string,
   subject: string,
   layoutOpts: MailLayoutOpts,
   notif?: SendMailNotif,
   attachments?: nodemailer.SendMailOptions['attachments'],
-) {
-  if (!env.mailOn || !to || !mailer) return
+): Promise<SendResult> {
+  if (!env.mailOn || !to || !mailer) return 'off'
   if (notif) {
     let prefs = notif.prefs
     if (prefs === undefined) {
@@ -73,7 +76,7 @@ export async function sendMail(
         : await UserModel.findByEmail(to.toLowerCase())
       prefs = u?.email_notifs
     }
-    if (!wantsEmailNotif(prefs, notif.key)) return
+    if (!wantsEmailNotif(prefs, notif.key)) return 'skipped'
   }
   try {
     await mailer.sendMail({
@@ -84,8 +87,10 @@ export async function sendMail(
       text: layoutOpts.intro || subject,
       ...(attachments ? { attachments } : {}),
     })
+    return 'sent'
   } catch (e) {
     logger.error({ err: e }, 'Échec envoi mail')
+    return 'failed'
   }
 }
 

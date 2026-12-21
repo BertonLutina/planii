@@ -20,6 +20,15 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.20.0', date: '2026-12-21',
+    title: { fr: 'Renvoyer l’e-mail d’un rendez-vous', en: 'Resend an appointment email' },
+    items: [
+      a('Dans l’onglet Rendez-vous, le bouton « Renvoyer l’e-mail » renvoie l’invitation avec le fichier .ics à tout le monde, ou seulement aux personnes cochées (membres du projet et invités extérieurs).', 'In the Appointments tab, the “Resend email” button sends the invitation again with the .ics file to everyone, or only to the people you tick (project members and external guests).'),
+      a('Un récapitulatif indique pour chaque personne si le mail est parti, si elle a coupé ces e-mails dans son profil, ou s’il a échoué. Une même personne ne peut pas être relancée deux fois en moins d’une minute.', 'A summary shows for each person whether the email went out, whether they turned these emails off in their profile, or whether it failed. The same person cannot be sent two resends within a minute.'),
+      a('Le créateur du rendez-vous et les responsables du projet peuvent renvoyer ; on ne peut écrire qu’aux personnes déjà dans le rendez-vous, et le renvoi ne crée pas de nouvelle notification dans l’appli.', 'The appointment’s creator and project leads can resend; you can only write to people already in the appointment, and a resend does not create a new in-app notification.'),
+    ],
+  },
+  {
     version: '1.19.1', date: '2026-12-21',
     title: { fr: 'Une vraie adresse e-mail pour s’inscrire', en: 'A real email address to sign up' },
     items: [

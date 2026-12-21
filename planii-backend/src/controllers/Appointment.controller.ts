@@ -9,6 +9,10 @@ export const create = [auth, asyncHandler(async (req, res) => {
   res.json({ appointmentId: await AppointmentService.createAppointment(req.params.id, req.user!.id, req.body) })
 })]
 
+export const resend = [auth, asyncHandler(async (req, res) => {
+  res.json(await AppointmentService.resendAppointmentMail(req.params.id, req.user!.id, req.body || {}))
+})]
+
 export const update = [auth, asyncHandler(async (req, res) => {
   await AppointmentService.updateAppointment(req.params.id, req.user!.id, req.body)
   res.json({ ok: true })

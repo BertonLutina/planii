@@ -10,6 +10,7 @@ export function appointmentRoutes() {
   r.get('/appointments/ics/:token', ...AppointmentController.icsPublic)
   r.get('/appointments/:id/ics', ...AppointmentController.ics)
   r.post('/appointments/:id/ics-link', ...AppointmentController.icsLink)
+  r.post('/appointments/:id/resend', ...AppointmentController.resend)
   r.patch('/appointments/:id', validate(appointmentUpdateSchema), ...AppointmentController.update)
   r.delete('/appointments/:id', ...AppointmentController.remove)
   return r
