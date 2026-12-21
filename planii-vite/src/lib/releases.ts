@@ -20,6 +20,14 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.17.0', date: '2026-12-21',
+    title: { fr: 'Suivez les tâches que vous avez attribuées', en: 'Follow the tasks you assigned' },
+    items: [
+      a('Si vous attribuez une tâche, vous recevez maintenant un e-mail quand l’autre personne la fait avancer : nouveau statut, tâche terminée, commentaire, fichier ajouté, priorité, heures ou transfert.', 'If you assign a task, you now get an email when the other person moves it forward: new status, task completed, comment, file added, priority, hours or transfer.'),
+      a('Vous ne recevez rien pour vos propres actions. Un réglage « Suivi des tâches que j’ai attribuées » dans Profil › Notifications par e-mail permet de les couper.', 'You get nothing for your own actions. A “Follow-up on tasks I assigned” setting in Profile › Email notifications lets you turn them off.'),
+    ],
+  },
+  {
     version: '1.16.1', date: '2026-12-18',
     title: { fr: 'Les icônes et les notifications réparées sur Android', en: 'Icons and notifications fixed on Android' },
     items: [

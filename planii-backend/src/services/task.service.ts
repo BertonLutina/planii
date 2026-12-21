@@ -12,6 +12,7 @@ import { logActivity, recordTaskEvent, notify, notifyProject, bump } from './not
 import { removeFiles } from './attachment.service'
 import { mt } from '../lib/mail-i18n'
 import { sendMail } from './mail.service'
+import { sendCreatorFollowMail } from './task-follow.service'
 
 type TaskMailProject = { id: string; name: string }
 type TaskMailTask = { id: string; title: string; priority?: number | null; due?: string | null }
@@ -240,6 +241,7 @@ export async function updateTask(taskId: string, user: DbUser, body: Record<stri
     if (!isAssignee) fail(403, 'Seul le responsable de la tâche peut la cocher')
     await q('UPDATE tasks SET done=$1, done_at=$2, status_key=$3 WHERE id=$4', [b.done, b.done ? new Date().toISOString() : null, b.done ? 'done' : 'todo', t.id])
     if (b.done) await logActivity(t.project_id, user.id, 'task_done', `a terminé « ${t.title} »`)
+    if (b.done) await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'done' })
     await recordTaskEvent(t.id, t.project_id, user.id, b.done ? 'task_done' : 'task_reopened', { title: t.title })
   }
 
@@ -264,9 +266,12 @@ export async function updateTask(taskId: string, user: DbUser, body: Record<stri
       if (transferredTo !== user.id) await notify(transferredTo, 'task_transferred', `Tâche transférée : ${t.title}`, `${user.name} vous a transféré une tâche.`,
         { actorId: user.id, projectId: t.project_id, target: t.title })
       await sendTaskTransferMails({ project: p!, task: { id: t.id, title: t.title, priority: t.priority, due: t.due }, actor: user, toUserId: transferredTo })
+      const toUser = await UserModel.findById(transferredTo!)
+      await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'transfer', vars: { to: toUser?.name || '' }, skipIds: [transferredTo] })
     } else if (nextStatus !== (t.status_key || 'todo')) {
       const label = String((statuses.find((s) => s.key === nextStatus) || {}).label || nextStatus)
       await sendTaskStatusMail({ project: p!, task: { id: t.id, title: t.title, priority: t.priority, due: t.due }, actor: user, assigneeId: t.assignee_id, statusLabel: label })
+      await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'status', vars: { status: label }, skipIds: [t.assignee_id] })
     }
   }
 
@@ -278,6 +283,7 @@ export async function updateTask(taskId: string, user: DbUser, body: Record<stri
     if ('spentHours' in b) { sets.push(`spent_hours=$${sets.length + 1}`); vals.push(numOrNull(b.spentHours)) }
     if (sets.length) { vals.push(t.id); await q(`UPDATE tasks SET ${sets.join(', ')} WHERE id=$${vals.length}`, vals) }
     await recordTaskEvent(t.id, t.project_id, user.id, 'task_hours_updated', { estHours: 'estHours' in b ? numOrNull(b.estHours) : undefined, spentHours: 'spentHours' in b ? numOrNull(b.spentHours) : undefined })
+    await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'hours' })
   }
 
   if ('priority' in b) {
@@ -286,6 +292,7 @@ export async function updateTask(taskId: string, user: DbUser, body: Record<stri
     if (!(n >= 1 && n <= 6)) fail(400, 'Priorité invalide (1 à 6)')
     await q('UPDATE tasks SET priority=$1 WHERE id=$2', [n, t.id])
     await recordTaskEvent(t.id, t.project_id, user.id, 'task_priority_changed', { fromPriority: t.priority || 6, toPriority: n })
+    if (n !== (t.priority || 6)) await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'priority', vars: { n } })
   }
 
   if ('title' in b || 'description' in b || 'type' in b || 'due' in b || 'assigneeId' in b || 'transferable' in b) {
@@ -316,6 +323,7 @@ export async function updateTask(taskId: string, user: DbUser, body: Record<stri
     if (sets.length) { vals.push(t.id); await q(`UPDATE tasks SET ${sets.join(', ')} WHERE id=$${vals.length}`, vals) }
     await logActivity(t.project_id, user.id, 'task_updated', `a modifié « ${t.title} »`)
     await recordTaskEvent(t.id, t.project_id, user.id, 'task_updated', { title: nextTitle, assigneeId: nextAssignee, due: nextDue })
+    await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'edit', skipIds: [nextAssignee !== t.assignee_id ? nextAssignee : null] })
     if ('assigneeId' in b && nextAssignee && nextAssignee !== t.assignee_id) {
       const proj = await ProjectModel.findById(t.project_id)
       await sendTaskAssignmentMails({ project: proj!, task: { id: t.id, title: nextTitle, priority: t.priority || b.priority, due: nextDue }, actor: user, assigneeId: nextAssignee })
@@ -409,6 +417,7 @@ export async function addComment(taskId: string, user: DbUser, body: string) {
   const targets = [...new Set([t.assignee_id, t.created_by].filter(Boolean).filter((x) => x !== user.id))]
   for (const targetId of targets) await notify(targetId as string, 'task_comment', `Commentaire : ${t.title}`, `${user.name} a commenté une tâche.`,
     { actorId: user.id, projectId: t.project_id, target: t.title, refId: id })
+  await sendCreatorFollowMail({ project: p!, task: t, actor: user, what: 'comment', vars: { text: text.length > 300 ? text.slice(0, 300) + '…' : text } })
   await notifyProject(t.project_id, { type: 'project', projectId: t.project_id })
   return { id, taskId: t.id, projectId: t.project_id, userId: user.id, userName: user.name, body: text, deleted: false, canDelete: true, at: new Date().toISOString() }
 }

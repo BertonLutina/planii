@@ -252,7 +252,7 @@ function ProjectLabelEditor() {
 const ADMIN_ONLY_EMAIL_NOTIFS = new Set<EmailNotifKey>(['invNewAdmin'])
 
 const EMAIL_NOTIF_SECTIONS: { titleKey: string; keys: EmailNotifKey[] }[] = [
-  { titleKey: 'profile.emailNotifsTasks', keys: ['tAssign', 'tAssignMgr', 'tNew', 'remind', 'late', 'lateMgr', 'relance'] },
+  { titleKey: 'profile.emailNotifsTasks', keys: ['tAssign', 'tAssignMgr', 'tNew', 'tFollow', 'remind', 'late', 'lateMgr', 'relance'] },
   { titleKey: 'profile.emailNotifsAppts', keys: ['apptNew', 'apptUpd'] },
   { titleKey: 'profile.emailNotifsInvites', keys: ['invNew', 'invNewAdmin', 'welcome', 'joined'] },
 ]
