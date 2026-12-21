@@ -20,6 +20,15 @@ const f = (fr: string, en: string, on?: ReleaseTarget): ReleaseItem => ({ kind: 
 
 export const RELEASES: Release[] = [
   {
+    version: '1.22.0', date: '2026-12-21',
+    title: { fr: 'Un tableau Kanban plus fluide', en: 'A smoother Kanban board' },
+    items: [
+      a('Quand vous glissez une tâche, la colonne visée s’illumine, un emplacement « Déposer ici » s’ouvre, les compteurs se mettent à jour en direct et la carte d’origine devient une silhouette en pointillés.', 'When you drag a task, the target column lights up, a “Drop here” slot opens, the counters update live and the original card turns into a dashed outline.'),
+      a('Le tableau se déplace aussi au clavier : Espace prend la carte, les flèches gauche et droite choisissent la colonne, Espace dépose, Échap annule, Entrée ouvre la tâche. Chaque action est annoncée aux lecteurs d’écran.', 'The board can also be driven from the keyboard: Space picks up the card, the left and right arrows choose the column, Space drops, Escape cancels, Enter opens the task. Every action is announced to screen readers.'),
+      a('Les cartes affichent un anneau d’avancement des sous-tâches et passent l’échéance en orange quand elle tombe aujourd’hui ou demain. Un voile estompe le bord du tableau quand d’autres colonnes sont cachées.', 'Cards show a subtask progress ring and turn the due date orange when it falls today or tomorrow. A fade softens the board edge when other columns are hidden.'),
+    ],
+  },
+  {
     version: '1.21.0', date: '2026-12-21',
     title: { fr: 'Un classement plus juste', en: 'A fairer ranking' },
     items: [

@@ -653,3 +653,24 @@ button.pv-gbtn{border:0;background:none;width:100%;text-align:left;color:inherit
 .pv-vnote{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--pv-muted)}
 .pv-flash{animation:pv-flash 2.2s ease-out}
 @keyframes pv-flash{0%,60%{box-shadow:0 0 0 3px var(--pv-acc);background-color:var(--pv-accbg)}100%{box-shadow:0 0 0 3px transparent}}
+
+/* Tableau (kanban) : retours visuels du glisser-déposer, clavier, estompage des bords */
+.pv-kc{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.pv-kc:hover{transform:translateY(-1px);box-shadow:0 6px 16px -8px rgba(30,20,90,.28)}
+.pv-kc:focus-visible{outline:2px solid var(--pv-acc);outline-offset:2px}
+.pv-kc.dragging{opacity:.45;border-style:dashed;box-shadow:none;transform:none}
+.pv-kc.carried{outline:2px solid var(--pv-acc);outline-offset:2px;box-shadow:0 14px 28px -12px rgba(30,20,90,.45);transform:translateY(-2px) rotate(-.6deg)}
+.pv-kcol,.pv-rail{transition:background-color .18s ease,border-color .18s ease}
+.pv-kcol.hot,.pv-rail.hot{border-color:var(--pv-acc);background:var(--pv-accbg)}
+.pv-ph{display:grid;place-items:center;border:1.5px dashed var(--pv-acc);border-radius:16px;background:color-mix(in srgb,var(--pv-acc) 7%,transparent);color:var(--pv-accfg);font-size:13.5px;font-weight:700;animation:pv-ph-in .18s ease-out;transform-origin:top}
+@keyframes pv-ph-in{from{opacity:0;transform:scaleY(.7)}to{opacity:1;transform:none}}
+.pv-cnt.bump{display:inline-block;animation:pv-bump .22s ease-out}
+@keyframes pv-bump{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.pv-due.soon{color:var(--pv-wn);font-weight:700}
+.pv-ring{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--pv-muted)}
+.pv-ring svg{width:16px;height:16px;transform:rotate(-90deg)}
+.pv-ring circle{fill:none;stroke-width:2.4}
+.pv-ring .bg{stroke:var(--pv-line2)}
+.pv-ring .fg{stroke:var(--pv-acc);stroke-linecap:round;transition:stroke-dashoffset .35s ease}
+.pv-ring.full .fg{stroke:var(--pv-ok)}
+@media (prefers-reduced-motion:reduce){.pv-kc,.pv-kcol,.pv-rail,.pv-ring .fg{transition:none}.pv-ph,.pv-cnt.bump{animation:none}.pv-kc:hover,.pv-kc.carried{transform:none}}

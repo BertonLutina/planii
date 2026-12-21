@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react'
 import { api, apiUpload, mediaUrl } from '@/lib/api'
 import { toast, toastErr, Avatar, health, Modal } from '@/lib/ui'
 import { TYPE_LABEL, ROLE_LABEL, INVITE_ROLES, canManage, formatDue, isOverdue, parseISO, todayMid, initials } from '@/lib/dates'
@@ -311,6 +311,12 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
   const [sortMode, setSortMode] = useState<TaskSort>('priority')
   const [sortDir, setSortDir] = useState<Dir>('asc')
   const [dragId, setDragId] = useState<string | null>(null)
+  // Tableau : colonne survolée pendant un glisser, hauteur de la carte tenue, déplacement au clavier
+  const [overCol, setOverCol] = useState<string | null>(null)
+  const [dragH, setDragH] = useState(96)
+  const [kb, setKb] = useState<{ id: string; target: string } | null>(null)
+  const [announce, setAnnounce] = useState('')
+  const refocus = useRef<{ id: string; status: string } | null>(null)
   const [filterUser, setFilterUser] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [prioFilter, setPrioFilter] = useState<number | 'all'>('all')
@@ -356,8 +362,8 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
     if (statusKey === 'transferred' && !t.transferable) { toastErr(tt('pd.notTransferable')); return }
     const other = p.members.find((m) => m.id !== (t.assigneeId || me.id))
     const transferTo = statusKey === 'transferred' ? (t.transferredTo || other?.id || t.assigneeId || null) : null
-    try { await api('PATCH', '/tasks/' + t.id, { statusKey, transferredTo: transferTo }); setDragId(null); toast(statusKey === 'transferred' ? tt('pd.taskTransferred') : tt('pd.statusOk')); reload() }
-    catch (e: any) { toastErr(e.message); setDragId(null) }
+    try { await api('PATCH', '/tasks/' + t.id, { statusKey, transferredTo: transferTo }); setDragId(null); setOverCol(null); toast(statusKey === 'transferred' ? tt('pd.taskTransferred') : tt('pd.statusOk')); reload() }
+    catch (e: any) { toastErr(e.message); setDragId(null); setOverCol(null) }
   }
   async function transferTask(t: Task, userId: string) {
     try {
@@ -468,11 +474,47 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
     setFocusId(target.id)
   }
 
+  // Après un déplacement au clavier la carte est recréée dans sa nouvelle colonne : on lui rend le focus.
+  useEffect(() => {
+    if (!refocus.current) return
+    const el = document.querySelector<HTMLElement>(`[data-task="${refocus.current.id}"]`)
+    // seulement une fois la carte recréée dans sa nouvelle colonne (avant, ce serait l'ancienne)
+    if (el && el.dataset.status === refocus.current.status) { el.focus({ preventScroll: true }); refocus.current = null }
+  })
+
   // --- Vue Colonnes ---
   function dropOnStatus(statusKey: string) {
     const dragged = taskById(dragId)
+    setOverCol(null)
     if (dragged) moveTask(dragged, statusKey)
     else setDragId(null)
+  }
+  const columnKeys = statusFilter === 'all' ? statuses.map((s) => s.key) : [statusFilter]
+  const colLabel = (k: string) => trTerm(statuses.find((s) => s.key === k)?.label || k)
+  /** Déplacement au clavier : Espace prend la carte, ← → choisissent la colonne, Espace dépose, Échap annule, Entrée ouvre. */
+  function onCardKey(e: RKeyboardEvent, t: Task) {
+    if (e.target !== e.currentTarget || closed) return
+    const mine = kb?.id === t.id
+    if (e.key === 'Enter') { e.preventDefault(); setViewId(t.id); return }
+    if (e.key === ' ') {
+      e.preventDefault()
+      if (!mine) { setDragH(e.currentTarget.getBoundingClientRect().height); setKb({ id: t.id, target: statusOf(t) }); setAnnounce(tt('kb.picked', { t: t.title })); return }
+      const target = kb!.target
+      setKb(null)
+      if (target === statusOf(t)) { setAnnounce(tt('kb.dropSame', { t: t.title })); return }
+      refocus.current = { id: t.id, status: target }
+      setAnnounce(tt('kb.dropped', { t: t.title, c: colLabel(target) }))
+      moveTask(t, target)
+      return
+    }
+    if (!mine) return
+    if (e.key === 'Escape') { e.preventDefault(); setKb(null); setAnnounce(tt('kb.cancel', { t: t.title })); return }
+    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!dir) return
+    e.preventDefault()
+    const i = columnKeys.indexOf(kb!.target)
+    const next = columnKeys[Math.min(columnKeys.length - 1, Math.max(0, i + dir))]
+    if (next && next !== kb!.target) { setKb({ id: t.id, target: next }); setAnnounce(tt('kb.over', { c: colLabel(next) })) }
   }
   const renderCard = (t: Task) => {
     const pr = perms(t)
@@ -481,12 +523,18 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
     const subs = subsOf(t.id)
     const files = t.attachmentCount || 0
     const canDragIt = !closed
+    const dueD = t.due ? parseISO(t.due) : null
+    const soon = !!dueD && !t.done && !pr.over && (dueD.getTime() - todayMid().getTime()) / 86400000 <= 1
     return (
-      <article key={t.id} data-task={t.id}
-        className={'pv-kc' + (t.done ? ' done' : '') + (pr.over ? ' late' : '') + (dragId === t.id ? ' dragging' : '')}
+      <article key={t.id} data-task={t.id} data-status={statusOf(t)}
+        className={'pv-kc' + (t.done ? ' done' : '') + (pr.over ? ' late' : '') + (dragId === t.id ? ' dragging' : '') + (kb?.id === t.id ? ' carried' : '')}
         draggable={canDragIt}
-        onDragStart={canDragIt ? () => setDragId(t.id) : undefined}
-        onDragEnd={canDragIt ? () => setDragId(null) : undefined}
+        tabIndex={canDragIt ? 0 : undefined}
+        aria-roledescription={canDragIt ? tt('kb.role') : undefined}
+        aria-label={canDragIt ? tt('kb.label', { t: t.title }) : undefined}
+        onKeyDown={canDragIt ? (e) => onCardKey(e, t) : undefined}
+        onDragStart={canDragIt ? (e) => { setDragH(e.currentTarget.getBoundingClientRect().height); setDragId(t.id) } : undefined}
+        onDragEnd={canDragIt ? () => { setDragId(null); setOverCol(null) } : undefined}
         onClick={(e) => { if (!(e.target as HTMLElement).closest('button,a,input,select,textarea,label')) setViewId(t.id) }}>
         <div className="pv-kc-top">
           <span className={'pv-pr p' + pm.n}><Ic name="flag" s={13} />{pm.tag}</span>
@@ -499,7 +547,8 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
         {t.parentId && <ParentLink parent={taskById(t.parentId)} onGo={goToTask} />}
         <div className="pv-kc-foot">
           {am ? <PvAvatar name={am.name} /> : <span className="pv-none"><Ic name="hand" s={16} />{tt('pd.toTakeCap')}</span>}
-          {t.due && <span className={'pv-due pv-tnum' + (pr.over ? ' late' : '')}><Ic name={pr.over ? 'alert' : 'calendar'} s={15} />{formatDue(t.due)}</span>}
+          {t.due && <span className={'pv-due pv-tnum' + (pr.over ? ' late' : soon ? ' soon' : '')}><Ic name={pr.over ? 'alert' : 'calendar'} s={15} />{formatDue(t.due)}</span>}
+          {subs.length > 0 && <Ring done={subs.filter((s) => s.done).length} total={subs.length} />}
           <span className="pv-sp" />
           {!!t.commentCount && <span className="pv-msgs"><Ic name="message" s={15} />{t.commentCount}</span>}
           {files > 0 && <span className="pv-fb" title={tt('files.title')}><Ic name="paperclip" s={15} />{files}</span>}
@@ -542,16 +591,22 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
                 </button>
               )}
               {!isCol && (
-                <div className="pv-board">
+                <BoardTrack>
                   {visible.map((s) => {
                     const list = tasksForStatus(u.id, s.key).sort(cmp)
                     const canDrop = !!dragId && list.every((t) => t.id !== dragId)
+                    const kbHere = !!kb && kb.target === s.key && statusOf(taskById(kb.id) || ({} as Task)) !== s.key
+                    const hot = (canDrop && overCol === s.key) || kbHere
+                    const draggedHere = !!dragId && list.some((t) => t.id === dragId)
+                    const count = list.length - (draggedHere ? 1 : 0) + (hot ? 1 : 0)
+                    const over = (e: React.DragEvent) => { e.preventDefault(); if (overCol !== s.key) setOverCol(s.key) }
+                    const leave = (e: React.DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol((c) => (c === s.key ? null : c)) }
                     const style = { '--s': s.color } as CSSProperties
                     if (list.length === 0 && statusFilter === 'all') {
                       return (
-                        <div key={s.key} style={style} className={'pv-rail' + (canDrop ? ' can-drop' : '')}
-                          onDragOver={(e) => e.preventDefault()} onDrop={() => dropOnStatus(s.key)}>
-                          <span className="pv-cnt">0</span>
+                        <div key={s.key} style={style} className={'pv-rail' + (canDrop ? ' can-drop' : '') + (hot ? ' hot' : '')}
+                          onDragOver={over} onDragLeave={leave} onDrop={() => dropOnStatus(s.key)}>
+                          <span key={count} className="pv-cnt bump">{count}</span>
                           <span className="rl">{trTerm(s.label)}</span>
                           <span className="drop">{tt('pd.dropHere')}</span>
                         </div>
@@ -561,26 +616,28 @@ function TasksTab({ p, me, memberName, reload, loadMore, hasMore, loadingMore }:
                     const shown = limited ? list.slice(0, 2) : list
                     const preset = { status: s.key, assignee: u.id === 'none' ? '' : u.id }
                     return (
-                      <div key={s.key} style={style} className={'pv-kcol' + (canDrop ? ' can-drop' : '')}
-                        onDragOver={(e) => e.preventDefault()} onDrop={() => dropOnStatus(s.key)}>
+                      <div key={s.key} style={style} className={'pv-kcol' + (canDrop ? ' can-drop' : '') + (hot ? ' hot' : '')}
+                        onDragOver={over} onDragLeave={leave} onDrop={() => dropOnStatus(s.key)}>
                         <div className="pv-kh">
                           <span className="pv-pill"><i />{trTerm(s.label)}</span>
-                          <span className="pv-cnt">{list.length}</span>
+                          <span key={count} className="pv-cnt bump">{count}</span>
                           <span className="pv-sp" />
                           {!closed && <button type="button" className="pv-ib" onClick={() => setNewOpen(preset)} aria-label={tt('pv.addIn', { s: trTerm(s.label) })}><Ic name="plus" s={18} /></button>}
                         </div>
                         {shown.map(renderCard)}
+                        {hot && <div className="pv-ph" style={{ height: dragH }} aria-hidden><span>{tt('kb.drop')}</span></div>}
                         {limited && <button type="button" className="pv-kmore" onClick={() => setDoneOpen((d) => ({ ...d, [u.id]: true }))}>{tt('pv.moreDone', { n: list.length - 2 })}</button>}
                         {s.key === 'done' && list.length > 2 && doneOpen[u.id] && <button type="button" className="pv-kmore" onClick={() => setDoneOpen((d) => ({ ...d, [u.id]: false }))}>{tt('pv.lessDone')}</button>}
                         {!closed && <button type="button" className="pv-kadd" onClick={() => setNewOpen(preset)}><Ic name="plus" s={18} />{tt('action.add')}</button>}
                       </div>
                     )
                   })}
-                </div>
+                </BoardTrack>
               )}
             </section>
           )
         })}
+        <p className="sr-only" role="status" aria-live="polite">{announce}</p>
       </div>
     )
   }
@@ -996,6 +1053,43 @@ function AssignRoles({ member, roles, onClose, onSave }: { member: Member; roles
         <button className="btn ghost" onClick={onClose}>{tt('action.cancel')}</button>
       </div>
     </Modal>
+  )
+}
+
+/** Piste horizontale du tableau : un voile s'estompe du côté où d'autres colonnes sont cachées. */
+function BoardTrack({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [edge, setEdge] = useState({ start: true, end: true })
+  const sync = useCallback(() => {
+    const el = ref.current
+    if (!el) return
+    const start = el.scrollLeft < 8
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8
+    setEdge((e) => (e.start === start && e.end === end ? e : { start, end }))
+  }, [])
+  useEffect(() => {
+    sync()
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    Array.from(el.children).forEach((c) => ro.observe(c))
+    return () => ro.disconnect()
+  })
+  const fade = '44px'
+  const mask = edge.start && edge.end ? undefined
+    : `linear-gradient(to right, transparent 0, #000 ${edge.start ? '0' : fade}, #000 ${edge.end ? '100%' : `calc(100% - ${fade})`}, transparent 100%)`
+  return <div ref={ref} className="pv-board" onScroll={sync} style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}>{children}</div>
+}
+
+/** Anneau d'avancement (sous-tâches faites / total). */
+function Ring({ done, total }: { done: number; total: number }) {
+  const r = 6, c = 2 * Math.PI * r, v = total ? done / total : 0
+  return (
+    <span className={'pv-ring' + (done === total ? ' full' : '')} title={`${done}/${total}`}>
+      <svg viewBox="0 0 16 16" aria-hidden><circle cx="8" cy="8" r={r} className="bg" /><circle cx="8" cy="8" r={r} className="fg" strokeDasharray={c} strokeDashoffset={c - c * v} /></svg>
+      <span className="pv-tnum">{done}/{total}</span>
+    </span>
   )
 }
 
